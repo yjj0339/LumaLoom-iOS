@@ -128,9 +128,9 @@ struct HomeView: View {
     private var header: some View {
         HStack(alignment: .lastTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("晴账")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
+                if !Theme.native {
+                    Text("晴账").font(.subheadline.bold()).foregroundStyle(Theme.accent)
+                }
                 HStack(alignment: .lastTextBaseline, spacing: 6) {
                     Text(Fmt.month.string(from: now))
                         .font(.system(size: 34, weight: .bold, design: .rounded))

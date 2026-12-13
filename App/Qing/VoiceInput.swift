@@ -264,10 +264,10 @@ final class ModernSpeech {
                     for try await r in transcriber.results {
                         guard let self else { return }
                         let s = String(r.text.characters)
-                        self.lock.lock()
-                        if r.isFinal { self.finalized += s; self.volatile = "" } else { self.volatile = s }
-                        let all = self.finalized + self.volatile
-                        self.lock.unlock()
+                        let all = self.lock.withLock {
+                            if r.isFinal { self.finalized += s; self.volatile = "" } else { self.volatile = s }
+                            return self.finalized + self.volatile
+                        }
                         self.onText?(all)
                     }
                 } catch {}
@@ -317,8 +317,7 @@ final class ModernSpeech {
                 once.run { c.resume() }
             }
         }
-        lock.lock(); defer { lock.unlock() }
-        return finalized + volatile
+        return lock.withLock { finalized + volatile }
     }
 
     func cancel() {

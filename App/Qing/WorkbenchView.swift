@@ -82,6 +82,9 @@ struct WorkbenchView: View {
             }
             .nativeNav(greeting, subtitle: Fmt.make("M月d日 EEEE").string(from: Date()))
             .toolbar {
+                if #available(iOS 26.0, *) {
+                    ToolbarItem(placement:.topBarLeading) { LedgerBack() }
+                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showChat = true } label: {
                         Label(AI.available ? "问 AI" : AI.statusText, systemImage: "sparkles")

@@ -26,7 +26,7 @@ struct RecoverView: View {
                         .foregroundStyle(Theme.sub)
                         .padding(.horizontal, 4)
                     if items.isEmpty {
-                        Text("还没有找到备份。\n可以在「文件 › 我的 iPhone › 晴账 › 自动备份」里看看，或用「从备份恢复」选别处存的备份文件。")
+                        Text("还没有找到备份。\n可以在「文件 › 我的 iPhone › 织光 › 自动备份」里看看，或用「从备份恢复」选别处存的备份文件。")
                             .font(.system(size: 14))
                             .foregroundStyle(Theme.sub)
                             .padding(18)

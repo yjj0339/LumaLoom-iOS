@@ -148,6 +148,7 @@ struct Home: View {
     #if DEBUG
     private func preview(_ page: String) {
         guard page != "first" && page != "welcome" else { return }
+        if ["aiPicker","aiEditor","aiCloud","aiStyle","aiLocal"].contains(page) { flow.sheet = .ledger(.models); return }
         if let tool = LedgerTool(rawValue:page) { flow.sheet = .ledger(tool); return }
         if page == "postcard" { flow.sheet = .place(.photo); return }
         if page == "memory" { flow.sheet = .place(.chat); return }

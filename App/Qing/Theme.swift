@@ -20,9 +20,10 @@ enum Theme {
 
 // 流动的浅蓝背景（Apple Watch 流动表盘的感觉，慢、柔）
 struct FlowBackground: View {
+    @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
-            let t = Float(tl.date.timeIntervalSinceReferenceDate)
+        TimelineView(.animation(minimumInterval: 1.0 / 15.0,paused:reduce || ProcessInfo.processInfo.isLowPowerModeEnabled)) { tl in
+            let t = Float(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:200*Double.pi))
             let a: Float = 0.5 + 0.13 * sin(t * 0.23)
             let b: Float = 0.5 + 0.11 * cos(t * 0.19)
             let c: Float = 0.5 + 0.09 * sin(t * 0.17 + 1.3)
@@ -34,11 +35,11 @@ struct FlowBackground: View {
                 SIMD2(0, 1), SIMD2(1 - e, 1), SIMD2(1, 1)
             ]
             let cols: [Color] = [
-                Color(red: 0.76, green: 0.87, blue: 1.00),
+                Color(red: 0.84, green: 0.91, blue: 1.00),
                 Color(red: 0.90, green: 0.95, blue: 1.00),
-                Color(red: 0.72, green: 0.92, blue: 0.96),
+                Color(red: 0.83, green: 0.94, blue: 0.97),
                 Color(red: 0.92, green: 0.94, blue: 1.00),
-                Color(red: 0.68, green: 0.82, blue: 1.00),
+                Color(red: 0.84, green: 0.89, blue: 1.00),
                 Color(red: 0.84, green: 0.94, blue: 1.00),
                 Color(red: 0.78, green: 0.94, blue: 0.94),
                 Color(red: 0.88, green: 0.88, blue: 1.00),

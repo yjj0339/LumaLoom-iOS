@@ -9,6 +9,27 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+private struct ExitLedgerKey: EnvironmentKey {
+    static let defaultValue: () -> Void = {}
+}
+extension EnvironmentValues {
+    var exitLedger: () -> Void {
+        get { self[ExitLedgerKey.self] }
+        set { self[ExitLedgerKey.self] = newValue }
+    }
+}
+struct LedgerBack: View {
+    @Environment(\.exitLedger) private var exit
+    var body: some View {
+        Button(action:exit) {
+            HStack(spacing:4) {
+                Image(systemName:"chevron.left").font(.subheadline.bold())
+                Text("织光")
+            }.fixedSize()
+        }.accessibilityLabel("返回织光").accessibilityIdentifier("back-to-loom")
+    }
+}
+
 struct RootView: View {
     @EnvironmentObject private var watcher: ScreenshotWatcher
     // iOS 26 底部导航最多放 5 个（含麦克风），「我的」挪到工作台右上角的头像
@@ -24,26 +45,23 @@ struct RootView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             if #available(iOS 26.0, *) {
-                NativeTabs(tab: $tab) { prefill in
+                NativeTabs(tab:$tab,add:{ showAdd = true },engine:{ models = true }) { prefill in
                     capturePrefill = prefill
                     showCapture = true
                 }
             } else {
-                legacyTabs
+                VStack(spacing:0) {
+                    HStack {
+                        LedgerBack()
+                        Spacer()
+                        Button("手动记账") { showAdd = true }
+                        Button("模型") { models = true }.padding(.leading)
+                    }.padding(.horizontal,18).frame(height:44)
+                    legacyTabs
+                }.background { FlowBackground() }
             }
-
         }
-        .safeAreaInset(edge:.top,spacing:0) {
-            HStack {
-                Button { closeBook() } label: { Label("织光",systemImage:"chevron.left").font(.subheadline.bold()).padding(.horizontal,13).frame(height:36) }
-                    .lens(Capsule()).accessibilityIdentifier("back-to-loom")
-                Spacer()
-                Text("晴账").font(.headline)
-                Spacer()
-                Button { models = true } label: { Label("模型",systemImage:"sparkles").font(.subheadline.bold()).padding(.horizontal,13).frame(height:36) }
-                    .lens(Capsule()).accessibilityIdentifier("book-models")
-            }.padding(.horizontal,18).padding(.vertical,4)
-        }
+        .environment(\.exitLedger, { closeBook() })
         .sheet(isPresented:$models) { AICenterView() }
         .sheet(isPresented: $showAdd) {
             AddEntryView(editing: nil)
@@ -94,6 +112,8 @@ struct RootView: View {
 @available(iOS 26.0, *)
 struct NativeTabs: View {
     @Binding var tab: Int
+    let add: () -> Void
+    let engine: () -> Void
     let onCapture: ([ParsedItem]) -> Void
     @State private var lastTab = 0
     private let micTab = 9
@@ -104,13 +124,29 @@ struct NativeTabs: View {
                 WorkbenchView(tab: $tab, onCapture: onCapture)
             }
             Tab("账本", systemImage: "list.bullet.rectangle.portrait", value: 1) {
-                HomeView()
+                NavigationStack {
+                    HomeView().navigationTitle("晴账").navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement:.topBarLeading) { LedgerBack() }
+                            ToolbarItem(placement:.topBarTrailing) {
+                                Button(action:add) { Label("记一笔",systemImage:"plus") }.accessibilityIdentifier("add-bill")
+                            }
+                        }
+                }
             }
             Tab("热量", systemImage: "fork.knife", value: 4) {
                 CalorieTab()
             }
             Tab("报告", systemImage: "chart.pie.fill", value: 2) {
-                StatsView()
+                NavigationStack {
+                    StatsView().navigationTitle("月度报告").navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement:.topBarLeading) { LedgerBack() }
+                            ToolbarItem(placement:.topBarTrailing) {
+                                Button(action:engine) { Label("模型与接口",systemImage:"sparkles") }
+                            }
+                        }
+                }
             }
             Tab("说一句", systemImage: "mic.fill", value: micTab, role: .search) {
                 FlowBackground()
@@ -137,6 +173,11 @@ struct CalorieTab: View {
     var body: some View {
         NavigationStack(path: $path) {
             CalorieView()
+                .toolbar {
+                    if #available(iOS 26.0, *) {
+                        ToolbarItem(placement:.topBarLeading) { LedgerBack() }
+                    }
+                }
                 .navigationDestination(for: String.self) { r in
                     if r == "calstats" { CalorieStatsView() } else { CalorieView() }
                 }

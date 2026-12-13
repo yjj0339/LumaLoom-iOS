@@ -29,21 +29,21 @@ enum BillParser {
 
     static func ocr(_ cg: CGImage) async -> [OCRLine] {
         await withCheckedContinuation { cont in
-            let once = OnceFlag()
-            let req = VNRecognizeTextRequest { req, _ in
-                let obs = (req.results as? [VNRecognizedTextObservation]) ?? []
-                let lines = obs.compactMap { o -> OCRLine? in
-                    guard let t = o.topCandidates(1).first?.string else { return nil }
-                    let b = o.boundingBox
-                    return OCRLine(text: t, x: Double(b.minX), y: Double(1 - b.maxY), w: Double(b.width), h: Double(b.height))
-                }
-                once.run { cont.resume(returning: lines) }
-            }
-            req.recognitionLevel = .accurate
-            req.recognitionLanguages = ["zh-Hans", "en-US"]
-            req.usesLanguageCorrection = true
-            let handler = VNImageRequestHandler(cgImage: cg, orientation: .up)
             DispatchQueue.global(qos: .userInitiated).async {
+                let once = OnceFlag()
+                let req = VNRecognizeTextRequest { req, _ in
+                    let obs = (req.results as? [VNRecognizedTextObservation]) ?? []
+                    let lines = obs.compactMap { o -> OCRLine? in
+                        guard let t = o.topCandidates(1).first?.string else { return nil }
+                        let b = o.boundingBox
+                        return OCRLine(text: t, x: Double(b.minX), y: Double(1 - b.maxY), w: Double(b.width), h: Double(b.height))
+                    }
+                    once.run { cont.resume(returning: lines) }
+                }
+                req.recognitionLevel = .accurate
+                req.recognitionLanguages = ["zh-Hans", "en-US"]
+                req.usesLanguageCorrection = true
+                let handler = VNImageRequestHandler(cgImage: cg, orientation: .up)
                 do { try handler.perform([req]) } catch { once.run { cont.resume(returning: []) } }
             }
         }

@@ -66,20 +66,22 @@ private struct SilkLight: View {
                     let f = CGFloat(i)/111
                     let p = 0.5-f
                     var line = Path()
-                    line.move(to:CGPoint(x:-2,y:h*(0.53+p*0.34)))
-                    line.addCurve(to:CGPoint(x:w*0.55,y:h*(0.49+p*0.11)),
-                        control1:CGPoint(x:w*0.19,y:h*(0.14-drift-p*0.45)),
-                        control2:CGPoint(x:w*0.31,y:h*(0.92+drift+p*0.97)))
-                    line.addCurve(to:CGPoint(x:w+2,y:h*(0.41-p*0.44)),
-                        control1:CGPoint(x:w*0.7,y:h*(0.17-p*0.86+drift)),
-                        control2:CGPoint(x:w*0.81,y:h*(0.28+p*0.49-drift)))
-                    ctx.opacity = 0.13+Double(f)*0.30
+                    let mid: CGFloat = 0.53 + p*0.05 + drift
+                    let slope: CGFloat = 0.19 + p*0.34
+                    line.move(to:CGPoint(x:-2,y:h*(0.54+p*0.33)))
+                    line.addCurve(to:CGPoint(x:w*0.5,y:h*mid),
+                        control1:CGPoint(x:w*0.16,y:h*(0.10-drift-p*0.86)),
+                        control2:CGPoint(x:w*0.35,y:h*(mid+slope)))
+                    line.addCurve(to:CGPoint(x:w+2,y:h*(0.48+p*0.36)),
+                        control1:CGPoint(x:w*0.65,y:h*(mid-slope)),
+                        control2:CGPoint(x:w*0.79,y:h*(0.12-p*0.57-drift)))
+                    ctx.opacity = 0.10+Double(f)*0.27
                     ctx.stroke(line,with:.linearGradient(gradient,startPoint:.zero,endPoint:CGPoint(x:w,y:0)),lineWidth:i%4 == 0 ? 1.25 : 0.58)
                 }
             }
         }
         .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance:8).onChanged { event in
+        .simultaneousGesture(DragGesture(minimumDistance:8).onChanged { event in
             if !reduce { pull = 0.24*tanh(event.translation.width/110) }
         }.onEnded { _ in withAnimation(.spring(response:0.55,dampingFraction:0.82)) { pull = 0 } })
         .accessibilityHidden(true)
@@ -162,6 +164,14 @@ struct Daybreak: View {
             }.tint(Color(swatch:0x243952))
         }
     }
+    @ViewBuilder private var record: some View {
+        let button = Button { flow.sheet = .ledger(.capture) } label: {
+            Label("说一句",systemImage:"waveform").font(.subheadline.weight(.semibold)).padding(.horizontal,3)
+        }.buttonBorderShape(.capsule).controlSize(.large).accessibilityIdentifier("day-capture")
+        if #available(iOS 26,*) { button.buttonStyle(.glassProminent) }
+        else { button.buttonStyle(.borderedProminent) }
+    }
+
     private var command: some View {
         HStack(spacing:8) {
             Button { flow.sheet = .place(.chat) } label: {
@@ -171,10 +181,7 @@ struct Daybreak: View {
                     Spacer(minLength:0)
                 }.padding(.leading,18).frame(minHeight:55).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("meet")
-            Button { flow.sheet = .ledger(.capture) } label: {
-                Label("说一句",systemImage:"waveform").font(.subheadline.weight(.semibold)).padding(.horizontal,4)
-            }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
-                .accessibilityIdentifier("day-capture")
+            record
         }.padding(7).lens(Capsule())
     }
 }
@@ -227,7 +234,7 @@ private struct DailySummary: View {
                 Spacer()
                 Button { flow.sheet = .edit(Plan(date:day,minutes:vault.shelf.agenda.quick)) } label: {
                     Image(systemName:"plus").font(.headline).frame(width:24,height:24)
-                }.clearButton().accessibilityLabel("添加计划")
+                }.clearButton().controlSize(.regular).accessibilityLabel("添加计划")
             }.padding(.top,9)
             VStack(spacing:0) {
                 agendaRow

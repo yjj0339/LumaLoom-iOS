@@ -30,7 +30,7 @@ struct AICenterView: View {
                     nowCard
                     strategyCard
                     replyCard.id("reply")
-                    localCard
+                    localCard.id("local")
                     appleCard
                     cloudCard.id("cloud")
                     extraCard
@@ -43,7 +43,11 @@ struct AICenterView: View {
                 .padding(.top, 18)
             }
             .scrollIndicators(.hidden)
+            .defaultScrollAnchor(Launch.args.contains("-aiScroll") ? .bottom : .top)
             .onAppear {
+                if Launch.args.contains("-aiLocal") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { proxy.scrollTo("local", anchor:.top) }
+                }
                 if Launch.args.contains("-aiScroll") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { proxy.scrollTo("cloud", anchor: .center) }
                 }

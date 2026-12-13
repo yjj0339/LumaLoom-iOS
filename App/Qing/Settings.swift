@@ -104,14 +104,14 @@ struct BackTapGuide: View {
                     }
                     step(1, "打开「快捷指令」App，点右上角 ＋ 新建快捷指令")
                     step(2, "添加操作「截屏」")
-                    step(3, "再添加操作，搜索「晴账」，选「截图记账」，截图那一栏选上一步的「截屏」")
-                    step(4, "给快捷指令起名「晴账截图记账」，保存")
-                    step(5, "打开 设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下，选「晴账截图记账」")
+                    step(3, "再添加操作，搜索「织光」，选「截图记账」，截图那一栏选上一步的「截屏」")
+                    step(4, "给快捷指令起名「织光截图记账」，保存")
+                    step(5, "打开 设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下，选「织光截图记账」")
                     VStack(alignment: .leading, spacing: 8) {
                         Label("以后付完款，停在支付成功页，敲两下手机背面就记好了", systemImage: "sparkles")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Theme.accent)
-                        Text("也可以直接对 Siri 说：“用晴账记一笔”。")
+                        Text("也可以直接对 Siri 说：“用织光记一笔”。")
                             .font(.system(size: 13))
                             .foregroundStyle(Theme.sub)
                     }
