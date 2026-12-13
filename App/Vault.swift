@@ -12,6 +12,7 @@ struct Shelf: Codable, Equatable {
     var draft = Art()
     var items: [Work] = []
     var build = ""
+    var planner: Planner? = nil
 }
 struct Archive: Codable {
     let format: Int
@@ -19,13 +20,13 @@ struct Archive: Codable {
     let digest: Data
     static func encode(_ shelf: Shelf) throws -> Data {
         let data = try JSONEncoder().encode(shelf)
-        return try JSONEncoder().encode(Archive(format:1, payload:data, digest:Data(SHA256.hash(data:data))))
+        return try JSONEncoder().encode(Archive(format:shelf.planner == nil ? 1 : 2, payload:data, digest:Data(SHA256.hash(data:data))))
     }
     static func decode(_ data: Data) throws -> Shelf {
         let file = try JSONDecoder().decode(Self.self, from:data)
-        guard file.format == 1, Data(SHA256.hash(data:file.payload)) == file.digest else { throw VaultError.invalid }
+        guard (1...2).contains(file.format), Data(SHA256.hash(data:file.payload)) == file.digest else { throw VaultError.invalid }
         let shelf = try JSONDecoder().decode(Shelf.self, from:file.payload)
-        guard shelf.draft.valid, shelf.items.allSatisfy({ $0.art.valid && $0.title.count <= 80 }),
+        guard (file.format == 1 || shelf.planner != nil), shelf.agenda.valid, shelf.draft.valid, shelf.items.allSatisfy({ $0.art.valid && $0.title.count <= 80 }),
               Set(shelf.items.map(\.id)).count == shelf.items.count else { throw VaultError.invalid }
         return shelf
     }
@@ -80,9 +81,8 @@ struct FileBackup: FileDocument {
             try FileManager.default.createDirectory(at:root, withIntermediateDirectories:true)
             if FileManager.default.fileExists(atPath:main.path) {
                 let raw = try Data(contentsOf:main)
-                let decoded = try? Archive.decode(raw)
-                if decoded?.build != version && decoded != nil { try snapshot(raw,tag:"upgrade") }
-                guard var value = decoded else { throw VaultError.invalid }
+                var value = try Archive.decode(raw)
+                if value.build != version { try snapshot(raw,tag:"upgrade") }
                 if value.build != version {
                     value.build = version
                     try write(Archive.encode(value),main)

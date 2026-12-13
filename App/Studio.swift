@@ -102,18 +102,37 @@ enum Panel: String, Identifiable {
     var id: String { rawValue }
 }
 @main struct LoomApp: App {
-    @StateObject private var vault = Vault()
+    @StateObject private var vault: Vault
+    init() {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey:"preview") != nil {
+            _vault = StateObject(wrappedValue:Vault(folder:URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
+            return
+        }
+        #endif
+        _vault = StateObject(wrappedValue:Vault())
+    }
+    var studioPreview: Bool {
+        #if DEBUG
+        let screen = UserDefaults.standard.string(forKey:"preview") ?? ""
+        return ["studio","palette","motion","immersive","library","export","backup","magic","save","help"].contains(screen)
+        #else
+        return false
+        #endif
+    }
     var body: some Scene {
         WindowGroup {
             Group {
                 if vault.blocked { Recovery(locked:true) }
-                else { Studio() }
+                else if studioPreview { Studio() }
+                else { Home() }
             }.environmentObject(vault).preferredColorScheme(.light).environment(\.locale,Locale(identifier:"zh_CN"))
         }
     }
 }
 
 struct Studio: View {
+    @Environment(\.dismiss) var dismiss
     @EnvironmentObject var vault: Vault
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scene
@@ -221,7 +240,8 @@ struct Studio: View {
     }
     private var header: some View {
         HStack(spacing:12) {
-            Text("织光").font(.largeTitle.bold()).tracking(2)
+            Button { if !preview { vault.saveDraft(frame) }; dismiss() } label: { Image(systemName:"chevron.down") }.clearButton().accessibilityLabel("返回今天")
+            Text("创作台").font(.title.bold())
             Spacer()
             GlassGroup {
                 HStack(spacing:12) {
@@ -257,7 +277,7 @@ struct Studio: View {
         HStack(spacing:10) {
             VStack(alignment:.leading,spacing:4) {
                 Text(art.name).font(.title2.bold())
-                Text(Art.colors[art.palette] + "  ·  拖动旋转，双指缩放").font(.caption).foregroundStyle(.primary.opacity(0.70))
+                Text(Art.colors[art.palette] + " · 拖动与缩放").font(.caption).foregroundStyle(.primary.opacity(0.70))
             }
             Spacer(minLength:0)
             GlassGroup {

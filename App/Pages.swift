@@ -174,7 +174,7 @@ struct Recovery: View {
                     }
                 }
                 .alert("恢复这份备份？",isPresented:Binding(get:{candidate != nil},set:{if !$0 { candidate = nil }}),presenting:candidate) { data in
-                    Button("恢复",role:.destructive) { perform { try vault.restore(data); files = vault.copies; message = "已恢复作品与草稿。" } }
+                    Button("恢复",role:.destructive) { perform { try vault.restore(data); files = vault.copies; message = "已恢复备份中的资料。" } }
                     Button("取消",role:.cancel) {}
                 } message: { _ in Text("当前资料会先保留一份，再用备份替换。") }
                 .alert("备份与找回",isPresented:Binding(get:{message != nil},set:{if !$0 { message = nil }})) { Button("好") {} } message: { Text(message ?? "") }
@@ -189,13 +189,21 @@ struct Help: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("安排今天") {
+                    Text("在今天页点添加，每行一件事。点圆圈标记完成，点播放键为这件事计时。一次性任务没做完会顺延。重复计划按日独立打勾。")
+                    Text("长任务可以分多次专注。计时结束会记录时间，完成计划需另行勾选。在右上角设置每日目标和到点提醒。")
+                }
+                Section("回顾和创作") {
+                    Text("在回顾页轻点柱状图或日期，查看每天的记录，补充收获或导出当天的光雕。跨夜专注按结束日期统计。")
+                    Text("今天页右上角的调色盘会打开原来的创作台和作品集。")
+                }
                 Section("雕刻光丝") {
                     Text("单指拖动旋转，双指缩放。轻点两下画面进入或退出全屏。")
                     Text("用骰子尝试新组合，魔法棒可把一句话变成光雕。点暂停可定格画面。")
                 }
                 Section("保存与导出") {
                     Text("书签会保存可继续编辑的作品。导出可制作壁纸、大图或循环视频，在分享菜单里选择保存。")
-                    Text("作品只存在这台设备上。换签名、卸载前，请先到「备份与找回」导出文件。")
+                    Text("计划、记录和作品都存在这台设备上。换签名、卸载前，请先到「备份与找回」导出文件。")
                 }
                 Section("版本") {
                     let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
