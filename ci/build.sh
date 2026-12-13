@@ -37,7 +37,7 @@ screens)
 app=Build/Build/Products/Debug-iphonesimulator/Loom.app
 xcrun simctl install "$device" "$app"
 xcrun simctl ui "$device" appearance light
-xcrun simctl status_bar "$device" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+xcrun simctl status_bar "$device" override --batteryState charged --batteryLevel 100 || true
 mkdir -p Review
 failed=0
 for screen in first today plans timer fit review edit settings log studio palette motion immersive library export backup magic save help; do

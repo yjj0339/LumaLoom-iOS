@@ -154,12 +154,15 @@ extension Planner {
         var p = Planner()
         p.goal = 90
         p.plans = [
-            Plan(title:"读完建筑摄影第三章",field:.study,date:today,cycle:.daily,priority:true,note:"整理三种构图方法，挑一张照片练习。"),
+            Plan(title:"阅读建筑摄影教材",field:.study,date:today,cycle:.daily,priority:true,note:"整理三种构图方法，挑一张照片练习。"),
             Plan(title:"整理展览提案",field:.work,date:today,minutes:45),
             Plan(title:"画一张街角速写",field:.craft,date:today,minutes:15),
             Plan(title:"傍晚散步",field:.fitness,date:today,cycle:.daily,minutes:20)
         ]
         p.plans[2].toggle(today)
+        for i in [0,3] { p.plans[i].date = Day.add(-28,today) }
+        for i in [1,2,3,5,6] { p.plans[0].toggle(Day.add(-i,today)) }
+        for i in [1,3,4,6] { p.plans[3].toggle(Day.add(-i,today)) }
         for n in 0..<28 {
             let d = Day.add(-n,today)
             if n == 5 || n == 12 || n == 20 { continue }
@@ -267,8 +270,8 @@ struct GoalCard: View {
                 VStack(alignment:.leading,spacing:10) {
                     Text("今日专注").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                     HStack(alignment:.lastTextBaseline,spacing:6) {
-                        Text("\(seconds/60)").font(.system(size:52,weight:.bold,design:.rounded)).contentTransition(.numericText())
-                        Text("分钟").font(.subheadline.bold())
+                        Text("\(seconds > 0 && seconds < 60 ? seconds : seconds/60)").font(.system(size:52,weight:.bold,design:.rounded)).contentTransition(.numericText())
+                        Text(seconds > 0 && seconds < 60 ? "秒" : "分钟").font(.subheadline.bold())
                     }.lineLimit(1).minimumScaleFactor(0.65)
                     ProgressView(value:min(1,Double(seconds)/Double(p.goal*60))).tint(.indigo)
                     Button { flow.sheet = .settings } label: {

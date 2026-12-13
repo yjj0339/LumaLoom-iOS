@@ -112,7 +112,7 @@ struct PlanList: View {
         let canAct = !search && day == flow.today
         let active = vault.shelf.agenda.active
         HStack(spacing:9) {
-            if canAct {
+            if canAct || (!search && day < flow.today && item.cycle != .once) {
                 Button {
                     _ = withAnimation(.snappy) {
                         vault.update { book in
@@ -200,6 +200,15 @@ struct EditPlan: View {
                 Section("每次专注") {
                     MinuteControl(value:$plan.minutes,range:1...180,choices:[5,15,25,45,60])
                 }
+                if existing && plan.cycle != .once {
+                    Section {
+                        Toggle("明天起停止重复",isOn:Binding(get:{ plan.stopped != nil },set:{ stop in
+                            plan.stopped = stop ? Day.key(Day.add(1,Date())) : nil
+                        }))
+                    } footer: {
+                        Text("停止后保留打卡记录。可回到之前的日期打开计划，再关闭此选项。")
+                    }
+                }
                 if existing {
                     Button("移除计划",role:.destructive) { remove = true }
                 }
@@ -211,7 +220,7 @@ struct EditPlan: View {
                     Button(lines.count > 1 ? "添加 \(lines.count) 件" : "保存") { save() }.disabled(!valid || generating).accessibilityIdentifier("savePlan")
                 }
             }
-            .confirmationDialog("移除整个计划？已记录的专注时间会保留。",isPresented:$remove,titleVisibility:.visible) {
+            .confirmationDialog("移除整个计划和打卡记录？专注时间会保留。",isPresented:$remove,titleVisibility:.visible) {
                 Button("确认移除",role:.destructive) {
                     if vault.update({ $0.plans.removeAll { $0.id == plan.id } }) { dismiss() }
                 }
@@ -225,7 +234,10 @@ struct EditPlan: View {
                 var item = plan
                 item.title = lines[0]
                 item.completed = book.plans[i].completed
-                if item.cycle == .once && book.plans[i].cycle != .once { item.completed = [] }
+                if item.cycle == .once {
+                    item.stopped = nil
+                    if book.plans[i].cycle != .once { item.completed = [] }
+                }
                 book.plans[i] = item
             } else {
                 for line in lines {

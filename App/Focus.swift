@@ -72,7 +72,7 @@ struct Countdown: View {
     @Environment(\.accessibilityReduceMotion) var reduced
     @State private var stop = false
     @State private var denied = false
-    @State private var rotate = false
+    @State private var rotation = 0.0
     var body: some View {
         ZStack {
             Dawn()
@@ -107,7 +107,7 @@ struct Countdown: View {
                                 .font(.headline).frame(maxWidth:.infinity)
                         }.primaryGlass().accessibilityIdentifier(run.deadline == nil ? "resume" : "pause")
                     }
-                    Text("收起或锁屏后仍按结束时间计时").font(.footnote).foregroundStyle(.secondary)
+                    Text(run.deadline == nil ? "点继续专注恢复计时" : "收起或锁屏后仍按结束时间计时").font(.footnote).foregroundStyle(.secondary)
                 }.padding(24)
             }
         }
@@ -131,18 +131,24 @@ struct Countdown: View {
         let art = Art.preset([1,3,0,4,2,5][run.field.pigment])
         return ZStack {
             Still(art:art,width:850).clipShape(Circle())
-                .rotationEffect(.degrees(rotate ? 360 : 0))
-                .onAppear { if !reduced { withAnimation(.linear(duration:70).repeatForever(autoreverses:false)) { rotate = true } } }
+                .rotationEffect(.degrees(rotation))
+                .task(id:run.deadline) {
+                    rotation = 0
+                    guard !reduced, run.deadline != nil else { return }
+                    withAnimation(.linear(duration:70).repeatForever(autoreverses:false)) { rotation = 360 }
+                }
             Circle().stroke(.white.opacity(0.91),lineWidth:7)
             TimelineView(.periodic(from:.now,by:1)) { tick in
                 let left = run.remaining(tick.date)
-                Circle().trim(from:0,to:CGFloat(left)/CGFloat(run.length))
-                    .stroke(AngularGradient(colors:[.indigo,.pink,.orange,.indigo],center:.center),style:StrokeStyle(lineWidth:7,lineCap:.round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing:5) {
-                    Text(Day.clock(left)).font(.system(size:46,weight:.medium,design:.rounded)).monospacedDigit().minimumScaleFactor(0.55).lineLimit(1)
-                    Text("共 \(run.length/60) 分钟").font(.footnote).foregroundStyle(.secondary)
-                }.padding(14).frame(maxWidth:190,maxHeight:190).aspectRatio(1,contentMode:.fit).lens(Circle())
+                ZStack {
+                    Circle().trim(from:0,to:CGFloat(left)/CGFloat(run.length))
+                        .stroke(AngularGradient(colors:[.indigo,.pink,.orange,.indigo],center:.center),style:StrokeStyle(lineWidth:7,lineCap:.round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing:7) {
+                        Text(Day.clock(left)).font(.system(size:46,weight:.semibold,design:.rounded)).monospacedDigit().minimumScaleFactor(0.52).lineLimit(1)
+                        Text("共 \(run.length/60) 分钟").font(.footnote).foregroundStyle(.secondary)
+                    }.padding(12).frame(maxWidth:190,maxHeight:190).aspectRatio(1,contentMode:.fit).lens(Circle())
+                }.aspectRatio(1,contentMode:.fit)
             }
         }.aspectRatio(1,contentMode:.fit).padding(8).frame(maxWidth:400)
     }

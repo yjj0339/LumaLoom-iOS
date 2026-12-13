@@ -62,6 +62,7 @@ struct Review: View {
                     }
                     if let run = p.active { Resume(run:run) }
                     graph(s)
+                    Checkins(plans:p.plans,days:s.days,selection:$chosen)
                     if s.total > 0 { breakdown(s) }
                     diary
                 }.padding(.horizontal,19).padding(.vertical,12)
@@ -97,8 +98,16 @@ struct Review: View {
                 }
             }
             .chartYScale(domain:0...max(5,Double(s.days.map(\.seconds).max() ?? 0)/60 * 1.12))
-            .chartXSelection(value:$chosen)
-            .frame(height:148)
+            .chartXSelection(value:Binding<Date?>(get:{chosen},set:{ next in
+                if let next { chosen = min(date,max(Day.add(1-span,date),Day.start(next))) }
+            }))
+            .frame(height:134)
+            HStack(spacing:6) {
+                Circle().fill(.indigo).frame(width:8,height:8)
+                Text(Day.label(selection))
+                Spacer()
+                Text(Day.amount(p.seconds(selection))).fontWeight(.semibold)
+            }.font(.subheadline).foregroundStyle(.indigo)
             Divider()
             HStack {
                 number("\(s.sessionCount) 次","专注次数")
@@ -123,7 +132,7 @@ struct Review: View {
                     Label(field.rawValue,systemImage:field.symbol).font(.subheadline.bold()).foregroundStyle(field.color)
                     Spacer()
                     Text(Day.amount(n)).font(.subheadline)
-                    Text("\(n*100/max(1,s.total))%").font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width:42,alignment:.trailing)
+                    Text("\(Int((Double(n)*100/Double(max(1,s.total))).rounded()))%").font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width:42,alignment:.trailing)
                 }
                 ProgressView(value:Double(n)/Double(max(1,s.total))).tint(field.color)
             }
@@ -143,8 +152,12 @@ struct Review: View {
                     if picked > date || picked < Day.add(1-span,date) { end = picked }
                 }),in:...Date.now,displayedComponents:.date).labelsHidden()
             }
+            let done = p.plans.filter { $0.completed.contains(Day.key(day)) }
+            ForEach(done) { plan in
+                Label(plan.title,systemImage:"checkmark.circle.fill").font(.subheadline.weight(.medium)).foregroundStyle(plan.field.color)
+            }
             if records.isEmpty {
-                Text("这一天没有专注记录。点图表或日期查看其他日子。").foregroundStyle(.secondary).font(.subheadline)
+                Text("这一天没有计时记录。点图表或日期查看其他日子。").foregroundStyle(.secondary).font(.subheadline)
             } else {
                 HStack {
                     Still(art:artwork,width:260).frame(width:84,height:84).clipShape(RoundedRectangle(cornerRadius:18))

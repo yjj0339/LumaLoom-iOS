@@ -117,6 +117,18 @@ final class PlannerTests: XCTestCase {
         XCTAssertEqual(TimeFit.best([a,b,c],on:monday,limit:30).items,[c])
         XCTAssertEqual(TimeFit.best([a,b],on:monday,limit:30).items,[b])
     }
+    func testHabitHistoryWithoutTimer() {
+        var plan = Plan(title:"晨读",date:monday,cycle:.daily)
+        plan.toggle(monday)
+        plan.toggle(Day.add(2,monday))
+        plan.stopped = Day.key(Day.add(4,monday))
+        let days = Summary(Planner(),Day.add(6,monday),7).days
+        let summary = HabitWeek(plan:plan,days:days)
+        XCTAssertEqual(summary.checked,2)
+        XCTAssertEqual(summary.planned,4)
+        XCTAssertEqual(summary.states[6],.skipped)
+        XCTAssertEqual(summary.states[0],.checked)
+    }
     func testInvalidPlanRejected() throws {
         let p = Planner(plans:[Plan(title:"超出时长",minutes:800)])
         let bytes = try Archive.encode(Shelf(planner:p))
