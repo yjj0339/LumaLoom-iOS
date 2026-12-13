@@ -9,10 +9,14 @@ struct Steps {
 }
 extension Inspiration {
     static func steps(_ text: String) async throws -> [String] {
-        if #available(iOS 26.0,*), available {
+        if #available(iOS 26.0,*), AI.chain(.chat).first == .apple {
             let model = LanguageModelSession(instructions:"你是个人日程助手。只拆分用户提出的目标，不添加无关任务。")
-            let result = try await model.respond(to:String(text.prefix(120)),generating:Steps.self)
-            let lines = result.content.tasks.map { String($0.replacingOccurrences(of:"\n",with:" ").prefix(120)) }.filter { !$0.isEmpty }
+            let result = try? await model.respond(to:String(text.prefix(120)),generating:Steps.self)
+            let lines = (result?.content.tasks ?? []).map { String($0.replacingOccurrences(of:"\n",with:" ").prefix(120)) }.filter { !$0.isEmpty }
+            if lines.count >= 2 { return Array(lines.prefix(5)) }
+        }
+        if let (raw,_) = await AI.complete(.chat,system:"把目标拆成三到五件可以独立完成的小事，每项少于二十字，用中文，每行一件，不要标题、序号和说明。",prompt:String(text.prefix(120)),maxTokens:340) {
+            let lines = raw.split(separator:"\n").map { String($0.prefix(120)).trimmingCharacters(in:.whitespacesAndNewlines) }.filter { !$0.isEmpty }
             if lines.count >= 2 { return Array(lines.prefix(5)) }
         }
         throw VaultError.invalid
@@ -66,7 +70,7 @@ struct Preferences: View {
     }
 }
 
-struct Countdown: View {
+struct FocusCountdown: View {
     @EnvironmentObject var vault: Vault
     @EnvironmentObject var flow: Flow
     @Environment(\.accessibilityReduceMotion) var reduced

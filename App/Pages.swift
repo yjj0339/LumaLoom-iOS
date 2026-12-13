@@ -85,12 +85,12 @@ struct Magic: View {
         NavigationStack {
             VStack(alignment:.leading,spacing:18) {
                 Text("想看怎样的光？").font(.title.bold())
-                Text(Inspiration.available && !failed ? "用苹果智能在手机上生成造型和配色。" : "关键词模式 · 试试颜色、花朵、蝴蝶或星云。").font(.subheadline).foregroundStyle(.secondary)
+                Text(Inspiration.available && !failed ? "优先使用 " + AI.chatStatusText + " 生成配色和造型。" : "关键词模式 · 试试颜色、花朵、蝴蝶或星云。").font(.subheadline).foregroundStyle(.secondary)
                 TextField("比如，一朵安静的紫色花",text:$text,axis:.vertical).lineLimit(2...3).padding().lens(RoundedRectangle(cornerRadius:22))
                 HStack { ForEach(["冰蓝蝴蝶","金色海浪","紫色星云"],id:\.self) { title in
                     Button(title) { text = title }.buttonStyle(.bordered).font(.subheadline)
                 } }
-                if failed { Text("苹果智能暂时不可用，可点下方按钮按关键词生成。").font(.footnote) }
+                if failed { Text("模型暂时不可用，可点下方按钮按关键词生成。").font(.footnote) }
                 Button {
                     let input = String(text.prefix(160))
                     busy = true
@@ -189,6 +189,11 @@ struct Help: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("首页与晴账") {
+                    Text("点「说一句」记账、打卡或加待办。点「晴账」进入完整工作台，点支出和摄入数字可以直达对应页面。首页专注时长合计两处记录。")
+                    Text("点右上角的更多菜单，选「模型与接口」。可下载本地模型，也可填写自己的服务密钥。启用第三方服务前请确认费用和隐私设置。")
+                    Text("从旧晴账的「我的」导出备份文件，再在这里点「晴账设置与备份」中的「从备份恢复」。计划与光雕使用独立的「织光备份与找回」。")
+                }
                 Section("星屿") {
                     Text("拖动旋转，双指缩放。点灯塔回到今天，点机器人找小曜。小屋可以取色，红顶店铺可以报价，圆顶天文台看月相。也能从工具页直接打开。")
                     Text("点右上角的滑杆换季节、布置溪边。把照片的颜色带回岛上，可以给屋顶换色。")

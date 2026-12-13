@@ -102,6 +102,7 @@ enum Panel: String, Identifiable {
     var id: String { rawValue }
 }
 @main struct LoomApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var vault: Vault
     init() {
         #if DEBUG
@@ -124,8 +125,7 @@ enum Panel: String, Identifiable {
         WindowGroup {
             Group {
                 if vault.blocked { Recovery(locked:true) }
-                else if studioPreview { Studio() }
-                else { Home() }
+                else { BookHost(studio:studioPreview) }
             }.environmentObject(vault).preferredColorScheme(.light).environment(\.locale,Locale(identifier:"zh_CN"))
         }
     }

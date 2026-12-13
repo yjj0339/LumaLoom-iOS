@@ -18,3 +18,5 @@
 !/project.yml
 !/.gitignore
 !/README.md
+!/App/Qing/
+!/App/Qing/*.swift

@@ -7,7 +7,7 @@ struct Tip: Identifiable {
     var text: String
     var tool: Place? = nil
     var task = ""
-    var generated = false
+    var engine = "本地建议"
     var mine = false
 }
 enum Navigator {
@@ -53,6 +53,9 @@ enum Navigator {
 struct Companion: View {
     @EnvironmentObject var vault: Vault
     @EnvironmentObject var flow: Flow
+    @ObservedObject private var models = AIStore.shared
+    @ObservedObject private var device = LocalLLM.shared
+    @State private var showModels = false
     @State private var turns = [Tip]()
     @State private var text = ""
     @State private var waiting = false
@@ -85,7 +88,12 @@ struct Companion: View {
                             }
                             Image(systemName:"sparkle").foregroundStyle(.orange).font(.title2).offset(x:43,y:-31)
                         }.padding(.top,10)
-                        Text(Inspiration.available ? "苹果智能 · 在手机上回答" : "本机灵感 · 按关键词推荐")
+                        Button { showModels = true } label: {
+                            HStack(spacing:4) {
+                                Text(AI.available ? AI.chatStatusText : "本地建议 · 选择模型")
+                                Image(systemName:"chevron.down").font(.caption2)
+                            }
+                        }
                             .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
                     }
                     Text(welcome).lineSpacing(4).frame(maxWidth:.infinity,alignment:.leading).paper()
@@ -112,7 +120,11 @@ struct Companion: View {
                 }
         }
         .safeAreaInset(edge:.bottom) {
-            HStack(spacing:8) {
+            VStack(spacing:5) {
+                if AI.chain(.chat).contains(where:{ $0.isCloud }) {
+                    Text("当前允许云端处理本次对话，不发送偏好笔记。").font(.caption2).foregroundStyle(.secondary)
+                }
+                HStack(spacing:8) {
                 TextField("说说你的想法",text:$text,axis:.vertical).lineLimit(1...4).focused($focused)
                     .onChange(of:text) { text = String(text.prefix(500)) }
                     .padding(.horizontal,18).padding(.vertical,14).lens(RoundedRectangle(cornerRadius:25))
@@ -120,12 +132,14 @@ struct Companion: View {
                     .primaryGlass().buttonBorderShape(.circle).disabled(waiting || text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
                     .accessibilityLabel("发送")
             }.padding(.horizontal,16).padding(.vertical,10)
+            }
         }
         .toolbar {
             ToolbarItem(placement:.primaryAction) {
                 Button { remember("") } label: { Image(systemName:"person.crop.circle.badge.checkmark") }.accessibilityLabel("小曜的记忆")
             }
         }
+        .sheet(isPresented:$showModels) { AICenterView() }
         .sheet(isPresented:$settings) { preferences }
         .task {
             #if DEBUG
@@ -146,7 +160,7 @@ struct Companion: View {
         } else {
             VStack(alignment:.leading,spacing:12) {
                 HStack {
-                    Text(tip.generated ? "苹果智能" : "本地建议").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text(tip.engine).font(.caption.bold()).foregroundStyle(.secondary)
                     Spacer()
                     Button {
                         let stop = reading == tip.id && speaker.isSpeaking
@@ -221,12 +235,12 @@ struct Companion: View {
         let tip = Navigator.reply(q,vault.shelf,flow.today)
         request = Task { @MainActor in
             var result = tip
-            if #available(iOS 26.0,*), Inspiration.available {
-                let session = LanguageModelSession(instructions:"你叫小曜，是一个温和的中文伙伴。根据对话用简短自然的中文回应，控制在120字内。不要声称已经操作手机或执行任务。")
-                do {
-                    let response = try await session.respond(to:"\(prefs)\n\(previous)\n我说：\(q)").content
-                    if !response.isEmpty { result = Tip(text:response,tool:tip.tool,task:tip.task,generated:true) }
-                } catch { }
+            let remote = AI.chain(.chat).contains { $0.isCloud }
+            let context = remote ? "" : prefs
+            let system = "你叫小曜，是一个温和的中文伙伴。不要声称已经操作手机或执行任务。"+models.replyLength.rule+models.replyRule
+            if let (answer,name) = await AI.complete(.chat,system:system,prompt:"\(context)\n\(previous)\n我说：\(q)",maxTokens:models.replyLength.maxTokens,temperature:0.55) {
+                let cleaned = models.plainReply ? AI.tidy(answer) : answer
+                if !cleaned.isEmpty { result = Tip(text:cleaned,tool:tip.tool,task:tip.task,engine:name) }
             }
             guard !Task.isCancelled else { return }
             turns.append(result)

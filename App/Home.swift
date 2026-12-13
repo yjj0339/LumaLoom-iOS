@@ -21,10 +21,11 @@ struct Dawn: View {
 }
 
 enum Overlay: Identifiable {
-    case place(Place), landscape
+    case place(Place), landscape, ledger(LedgerTool)
     case edit(Plan), settings, backup, help, log(Session), printArt(Art), schedule
     var id: String {
         switch self {
+        case .ledger(let tool): return tool.rawValue
         case .place(let p): return p.rawValue
         case .landscape: return "landscape"
         case .edit(let plan): return plan.id.uuidString
@@ -38,7 +39,7 @@ enum Overlay: Identifiable {
     }
 }
 enum Screen: String, Identifiable {
-    case timer, studio, fit
+    case timer, studio, fit, book, expenses, nutrition, reporting, island
     var id: String { rawValue }
 }
 @MainActor final class Flow: ObservableObject {
@@ -46,7 +47,7 @@ enum Screen: String, Identifiable {
     init() {
         #if DEBUG
         let name = UserDefaults.standard.string(forKey:"preview")
-        if let name, name != "island" && name != "landscape" { tab = 0 }
+        if let name, !["island","landscape","dawn","welcome"].contains(name) { tab = 0 }
         if name == "tools" || Place(rawValue:name ?? "") != nil { tab = 4 }
         if name == "plans" { tab = 1 }
         if name == "review" || name == "log" { tab = 2 }
@@ -55,7 +56,7 @@ enum Screen: String, Identifiable {
     @Published var sheet: Overlay?
     @Published var cover: Screen?
     var islandVisible: Bool {
-        guard tab == 3 && cover == nil else { return false }
+        guard tab == 3 && cover == .island else { return false }
         if case .landscape? = sheet { return true }
         return sheet == nil
     }
@@ -84,14 +85,15 @@ struct Home: View {
     @State private var ready = false
     var body: some View {
         TabView(selection:$flow.tab) {
-            IslandHome().tabItem { Label("星屿",systemImage:"mountain.2.fill") }.tag(3)
+            Daybreak().tabItem { Label("首页",systemImage:"house.fill") }.tag(3)
             Today().tabItem { Label("今天",systemImage:"sun.max.fill") }.tag(0)
             Toolbox().tabItem { Label("工具",systemImage:"square.grid.2x2.fill") }.tag(4)
             Schedule().tabItem { Label("计划",systemImage:"calendar") }.tag(1)
             Review().tabItem { Label("回顾",systemImage:"chart.bar.fill") }.tag(2)
         }
-        .sheet(item:$flow.sheet) { route in
+        .sheet(item:Binding<Overlay?>(get:{ flow.cover == .island ? nil : flow.sheet },set:{ flow.sheet = $0 })) { route in
             switch route {
+            case .ledger(let tool): LedgerSheet(tool:tool)
             case .place(let place): HarborPage(place:place)
             case .landscape: Landscape()
             case .edit(let item): EditPlan(plan:item)
@@ -105,7 +107,12 @@ struct Home: View {
         }
         .fullScreenCover(item:$flow.cover) { view in
             switch view {
-            case .timer: Countdown()
+            case .book: RootView(start:0)
+            case .expenses: RootView(start:1)
+            case .reporting: RootView(start:2)
+            case .nutrition: RootView(start:4)
+            case .island: IslandPortal()
+            case .timer: FocusCountdown()
             case .studio: Studio()
             case .fit: FitPage()
             }
@@ -140,7 +147,8 @@ struct Home: View {
     }
     #if DEBUG
     private func preview(_ page: String) {
-        guard page != "first" else { return }
+        guard page != "first" && page != "welcome" else { return }
+        if let tool = LedgerTool(rawValue:page) { flow.sheet = .ledger(tool); return }
         if page == "postcard" { flow.sheet = .place(.photo); return }
         if page == "memory" { flow.sheet = .place(.chat); return }
         if let place = Place(rawValue:page) { flow.sheet = .place(place); return }
@@ -148,6 +156,7 @@ struct Home: View {
         let plan = Planner.sample(flow.today)
         vault.update { $0 = plan }
         switch page {
+        case "island": flow.cover = .island
         case "fit": flow.cover = .fit
         case "plans","review": break
         case "timer":

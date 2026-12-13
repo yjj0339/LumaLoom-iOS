@@ -178,8 +178,9 @@ struct EditPlan: View {
                     TextField("比如，读完一章书",text:$plan.title,axis:.vertical).lineLimit(2...6).font(.title3.weight(.medium))
                     TextField("备注（可选）",text:$plan.note,axis:.vertical).lineLimit(1...5)
                     if !existing && Inspiration.available && lines.count == 1 {
-                        Button { split() } label: { Label(generating ? "正在拆分…" : "用苹果智能拆成小步骤",systemImage:"wand.and.stars") }.disabled(generating)
+                        Button { split() } label: { Label(generating ? "正在拆分…" : "用模型拆成小步骤",systemImage:"wand.and.stars") }.disabled(generating)
                     }
+                    if generating || (!existing && Inspiration.available && lines.count == 1) { Text("由 " + AI.chatStatusText + " 优先处理").font(.caption).foregroundStyle(.secondary) }
                     if aiError { Text("没能拆分，请再试一次，或手动换行。").font(.footnote).foregroundStyle(.secondary) }
                 } footer: {
                     if !existing { Text("每行一件事，最多 40 件。每件都会使用下面的时间和分类。") }

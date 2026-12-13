@@ -66,15 +66,16 @@ struct Design {
 }
 
 enum Inspiration {
-    static var available: Bool {
-        if #available(iOS 26.0, *), case .available = SystemLanguageModel.default.availability { return true }
-        return false
-    }
+    static var available: Bool { AI.available }
     static func compose(_ text: String) async throws -> Art {
-        if #available(iOS 26.0, *), available {
+        if #available(iOS 26.0,*), AI.chain(.chat).first == .apple {
             let session = LanguageModelSession(instructions:"根据描述给光丝艺术品选择造型、色彩和曲线参数。")
-            let d = try await session.respond(to:text, generating:Design.self).content
-            return Art(form:d.form, palette:d.palette, fold:Double(d.fold)/100, twist:Double(d.twist)/100)
+            if let d = try? await session.respond(to:text,generating:Design.self).content {
+                return Art(form:d.form,palette:d.palette,fold:Double(d.fold)/100,twist:Double(d.twist)/100)
+            }
+        }
+        if let (raw,_) = await AI.complete(.chat,system:"为描述选择一种形状和一种颜色。形状只选花、结、浪、星云、球、蝶。颜色只选彩、蓝、金、紫、绿、银。仅输出颜色和形状这两个词。",prompt:text,maxTokens:100) {
+            return rules(raw)
         }
         return rules(text)
     }

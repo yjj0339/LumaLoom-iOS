@@ -17,6 +17,18 @@ struct Toolbox: View {
                             Still(art:Art.preset(3),width:320).frame(width:90,height:90).clipShape(Circle())
                         }.frame(maxWidth:.infinity,alignment:.leading).paper(16)
                     }.buttonStyle(.plain)
+                    Text("生活与账本").font(.title3.bold())
+                    VStack(spacing:15) {
+                        Button { flow.cover = .book } label: { row("晴账工作台","square.grid.2x2") }
+                        Divider()
+                        Button { flow.sheet = .ledger(.capture) } label: { row("说一句记账","waveform") }
+                        Divider()
+                        Button { flow.sheet = .ledger(.advisor) } label: { row("问晴账","bubble.left.and.text.bubble.right") }
+                        Divider()
+                        Button { flow.sheet = .ledger(.models) } label: { row("模型与接口","sparkles") }
+                        Divider()
+                        Button { flow.sheet = .ledger(.account) } label: { row("晴账设置与备份","externaldrive") }
+                    }.buttonStyle(.plain).paper()
                     Text("创作与生活").font(.title3.bold())
                     LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:12) {
                         tile(.photo,"取色、识字、做卡片",.blue)
@@ -32,9 +44,9 @@ struct Toolbox: View {
                         Divider()
                         Button { flow.cover = .fit } label: { row("有空做什么","clock") }
                         Divider()
-                        Button { flow.sheet = .landscape } label: { row("装扮小岛","mountain.2") }
+                        Button { flow.tab = 3; flow.cover = .island } label: { row("我的星屿","mountain.2") }
                         Divider()
-                        Button { flow.sheet = .backup } label: { row("备份与找回","externaldrive") }
+                        Button { flow.sheet = .backup } label: { row("织光备份与找回","externaldrive") }
                     }.buttonStyle(.plain).paper()
                 }.padding(.horizontal,18).padding(.bottom,24)
             }.navigationTitle("工具").background { Dawn() }

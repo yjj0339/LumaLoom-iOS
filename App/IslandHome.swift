@@ -147,6 +147,7 @@ struct IslandHome: View {
                     .ignoresSafeArea()
                 VStack(spacing:0) {
                     HStack {
+                        Button { flow.cover = nil } label: { Image(systemName:"chevron.left") }.clearButton().accessibilityLabel("回到首页")
                         VStack(alignment:.leading,spacing:4) {
                             Text("星屿").font(.largeTitle.bold())
                             Text("\(Day.label(flow.today))  星期\(Day.weekday(flow.today))  ·  \(Landscape.seasons[state.season])")
@@ -202,7 +203,7 @@ struct IslandHome: View {
         switch index {
         case 0: flow.sheet = .place(.price)
         case 1: flow.sheet = .place(.photo)
-        case 2: flow.tab = 0
+        case 2: flow.cover = nil; flow.tab = 0
         case 3: flow.sheet = .place(.sky)
         default: flow.sheet = .place(.chat)
         }

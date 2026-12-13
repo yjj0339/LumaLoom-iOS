@@ -37,13 +37,29 @@ screens)
 app=Build/Build/Products/Debug-iphonesimulator/Loom.app
 xcrun simctl install "$device" "$app"
 xcrun simctl ui "$device" appearance light
-xcrun simctl status_bar "$device" override --batteryState charged --batteryLevel 100 || true
+xcrun simctl status_bar "$device" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 mkdir -p Review
 failed=0
-for screen in first island landscape tools chat photo price sky course postcard memory today plans timer fit review edit settings log studio palette motion immersive library export backup magic save help; do
+for screen in first welcome dawn book ledger nutrition report models capture newBill advisor account aiPicker aiEditor aiCloud aiStyle search calStats foodVoice foodLib foodGoal todo habit countdown clock findLedger island landscape tools chat photo price sky course postcard memory today plans timer fit review edit settings log studio palette motion immersive library export backup magic save help; do
+  args=()
+  case "$screen" in
+    book) args=(-demo -book -tab 0);;
+    ledger) args=(-demo -book -tab 1);;
+    nutrition) args=(-demo -book -tab 4);;
+    report) args=(-demo -book -tab 2);;
+    search) args=(-demo -book -tab 1 -search);;
+    calStats) args=(-demo -book -tab 4 -calStats);;
+    foodVoice|foodLib|foodGoal) args=(-demo -book -tab 4 "-$screen");;
+    aiPicker|aiEditor|aiStyle) args=(-demo -book -tab 3 -aiCenter "-$screen");;
+    aiCloud) args=(-demo -book -tab 3 -aiCenter -aiScroll);;
+    advisor) args=(-demo -aiChat);;
+    capture) args=(-demo -capture);;
+    newBill) args=(-demo -showAdd);;
+    models|dawn|account|todo|habit|clock|countdown) args=(-demo);;
+  esac
   ready=0
   for launch in 1 2; do
-    run=$(xcrun simctl launch --terminate-running-process "$device" art.lumaloom.studio -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -preview "$screen")
+    run=$(xcrun simctl launch --terminate-running-process "$device" art.lumaloom.studio -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -preview "$screen" ${args[@]+"${args[@]}"})
     echo "$screen $run"
     pid=${run##* }
     if [[ "$screen" == first ]]; then sleep 12; else sleep 6; fi
@@ -69,6 +85,8 @@ mkdir Payload
 cp -R Build/Build/Products/Release-iphoneos/Loom.app Payload/
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Payload/Loom.app/Info.plist)" = "$version"
 test ! -d Payload/Loom.app/_CodeSignature
+test -s Payload/Loom.app/mlx-swift_Cmlx.bundle/default.metallib
+test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' Payload/Loom.app/Info.plist)" = "art.lumaloom.studio"
 ditto -c -k --keepParent Payload "Loom-$version.ipa"
 unzip -tq "Loom-$version.ipa"
 ;;

@@ -1,7 +1,7 @@
 name: Loom
 options:
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"
   developmentLanguage: zh-Hans
 settings:
   base:
@@ -11,11 +11,25 @@ settings:
     CURRENT_PROJECT_VERSION: 1
     CLANG_CXX_LANGUAGE_STANDARD: c++17
     GCC_OPTIMIZATION_LEVEL: "3"
+packages:
+  MLXExamples:
+    url: https://github.com/ml-explore/mlx-swift-examples
+    exactVersion: 2.29.1
+  MLXSwift:
+    url: https://github.com/ml-explore/mlx-swift
+    minorVersion: 0.29.1
 targets:
   Loom:
     type: application
     platform: iOS
     sources: [App]
+    dependencies:
+      - package: MLXExamples
+        product: MLXLLM
+      - package: MLXExamples
+        product: MLXLMCommon
+      - package: MLXSwift
+        product: MLX
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: art.lumaloom.studio
@@ -31,7 +45,16 @@ targets:
         CFBundleLocalizations: [zh-Hans]
         UIUserInterfaceStyle: Light
         NSPhotoLibraryAddUsageDescription: 将你主动选择保存的作品卡、壁纸或短片添加到照片。
-        NSCameraUsageDescription: 用相机拍摄照片，在手机上提取颜色、识别文字和制作作品卡。
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSCameraUsageDescription: 拍照取色、制作作品卡、拍饭菜、扫描条形码和营养表。
+        NSFaceIDUsageDescription: 解锁织光，保护账本和个人资料。
+        NSMicrophoneUsageDescription: 用语音记账、记饮食、打卡和添加待办。
+        NSSpeechRecognitionUsageDescription: 将你主动说的话转成记录。
+        NSLocalNetworkUsageDescription: 连接你自己电脑上的大模型服务。
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSPhotoLibraryUsageDescription: 在你启用截图识别后，查找新的支付截图并在本机识别。
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest:

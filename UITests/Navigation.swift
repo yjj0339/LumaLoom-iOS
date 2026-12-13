@@ -1,6 +1,22 @@
 import XCTest
 
 final class Navigation: XCTestCase {
+    @MainActor func testHomeAndLedger() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages","(zh-Hans)","-AppleLocale","zh_CN","-preview","welcome"]
+        app.launch()
+        let book = app.buttons["day-book"]
+        XCTAssertTrue(book.waitForExistence(timeout:40))
+        book.tap()
+        let close = app.buttons["back-to-loom"]
+        XCTAssertTrue(close.waitForExistence(timeout:30))
+        XCTAssertTrue(app.tabBars.buttons["账本"].waitForExistence(timeout:12))
+        app.tabBars.buttons["账本"].tap()
+        XCTAssertTrue(app.tabBars.buttons["账本"].isSelected)
+        close.tap()
+        XCTAssertTrue(app.buttons["day-capture"].waitForExistence(timeout:25))
+    }
     @MainActor func testPickColorAndRenderCard() {
         continueAfterFailure = false
         let app = XCUIApplication()
