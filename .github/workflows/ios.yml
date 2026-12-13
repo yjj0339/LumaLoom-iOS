@@ -18,18 +18,20 @@ jobs:
           xcode-version: latest-stable
       - name: 生成工程并启动模拟器
         run: bash ci/build.sh setup
-      - name: 编译并运行测试
-        run: bash ci/build.sh test
+      - name: 编译模拟器版本
+        run: bash ci/build.sh compile
       - name: 检查主要页面
         run: bash ci/build.sh screens
-      - name: 生成未签名安装包
-        run: bash ci/build.sh package
       - name: 模拟器画面
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: Screens-${{ github.run_number }}
           path: Screens/*.png
+      - name: 验证渲染、备份、图片与短片
+        run: bash ci/build.sh test
+      - name: 生成未签名安装包
+        run: bash ci/build.sh package
       - name: 未签名安装包
         uses: actions/upload-artifact@v7
         with:

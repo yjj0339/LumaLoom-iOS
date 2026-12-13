@@ -142,6 +142,9 @@ struct Studio: View {
                     .frame(width:geo.size.width,height:geo.size.height+150)
                     .offset(y:immersive ? 0 : (compact ? -88 : -112))
                     .allowsHitTesting(false)
+                if !immersive {
+                    ambient(geo.size).allowsHitTesting(false)
+                }
                 VStack(spacing:0) {
                     if !immersive { header.padding(.horizontal,19).padding(.top,6) }
                     canvas.overlay(alignment:.topTrailing) {
@@ -205,6 +208,17 @@ struct Studio: View {
         }
     }
 
+    private func ambient(_ size: CGSize) -> some View {
+        let stops = Art.stops[art.palette]
+        func tone(_ n: UInt32) -> Color {
+            Color(red:Double(n>>16)/255,green:Double((n>>8)&255)/255,blue:Double(n&255)/255)
+        }
+        return ZStack {
+            RadialGradient(colors:[tone(stops[0]).opacity(0.50),.clear],center:UnitPoint(x:0.06,y:0.80),startRadius:0,endRadius:size.width*0.76)
+            RadialGradient(colors:[tone(stops[2]).opacity(0.31),.clear],center:UnitPoint(x:0.98,y:0.84),startRadius:0,endRadius:size.width*0.68)
+            RadialGradient(colors:[tone(stops[1]).opacity(0.21),.clear],center:UnitPoint(x:0.86,y:0.02),startRadius:0,endRadius:size.width*0.54)
+        }.frame(width:size.width,height:size.height+230).animation(.easeInOut(duration:reduce ? 0 : 0.35),value:art.palette)
+    }
     private var header: some View {
         HStack(spacing:12) {
             Text("织光").font(.largeTitle.bold()).tracking(2)

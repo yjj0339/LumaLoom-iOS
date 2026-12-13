@@ -26,13 +26,18 @@ test -n "$device"
 echo "device=$device" >> "$GITHUB_ENV"
 xcrun simctl boot "$device" || true
 ;;
+compile)
+xcodebuild "${base[@]}" -destination "platform=iOS Simulator,id=$device" -quiet build-for-testing
+;;
 test)
-xcodebuild "${base[@]}" -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -quiet test
+xcrun simctl terminate "$device" art.lumaloom.studio || true
+xcodebuild "${base[@]}" -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO test-without-building
 ;;
 screens)
 app=Build/Build/Products/Debug-iphonesimulator/Loom.app
 xcrun simctl install "$device" "$app"
-for screen in studio palette motion immersive library export backup magic; do
+xcrun simctl status_bar "$device" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+for screen in studio palette motion immersive library export backup magic save help; do
   xcrun simctl launch --terminate-running-process "$device" art.lumaloom.studio -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -preview "$screen"
   sleep 4
   xcrun simctl io "$device" screenshot "Screens/$screen.png"
