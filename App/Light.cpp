@@ -46,7 +46,7 @@ void blur(vector<V>&a,vector<V>&b,int w,int h,int r){
 }
 }
 void weave(uint8_t *pixels,int w,int h,int form,int palette,float t,float yaw,float tilt,
-           float scale,float fold,float twist,float light,int seed,int quality){
+           float scale,float fold,float twist,float light,float shift,int seed,int quality){
     if(!pixels || w<16 || h<16 || palette<0 || palette>5)return;
     vector<V> buf(w*h);
     uint32_t rng=uint32_t(seed)+81273;
@@ -108,7 +108,7 @@ void weave(uint8_t *pixels,int w,int h,int form,int palette,float t,float yaw,fl
                 int n=min(100,int(len)+1);
                 float spec=.51f+.49f*cosf(a*3+angle+wave+Z*2);
                 float alpha=light*power*(.14f+spec*spec)*(.88f+Z*.54f);
-                V c=dye(palette,a+angle*.67f+Z*.77f)* (alpha*(135.f/strands)*(len+.08f)/n*max(.65f,unit/305.f));
+                V c=dye(palette,a+angle*.67f+Z*.77f+(shift-.5f)*tau)* (alpha*(135.f/strands)*(len+.08f)/n*max(.65f,unit/305.f));
                 for(int l=0;l<n;l++)dot(px+(dx-px)*l/n,py+(dy-py)*l/n,c);
                 if((i+j*71)%157==0 && jitter>.35f){
                     dot(dx,dy,c*32); if(jitter>.91f){ for(int l=1;l<=unit*.042f;l++){V sun=c*(3.f/l);dot(dx+l,dy,sun);dot(dx-l,dy,sun);dot(dx,dy+l,sun);dot(dx,dy-l,sun);} }

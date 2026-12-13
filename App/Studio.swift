@@ -190,7 +190,7 @@ struct Studio: View {
             #if DEBUG
             if let page = UserDefaults.standard.string(forKey:"preview") {
                 preview = true; playing = false; art = Art(); phase = 0
-                if page == "palette" { tab = 1; art = .preset(0) }
+                if page == "palette" { tab = 1; art = .preset(0); art.shift = 0.72 }
                 if page == "motion" { tab = 2; art = .preset(2) }
                 if page == "immersive" { immersive = true; art = .preset(3); art.zoom = 1.15 }
                 panel = Panel(rawValue:page)
@@ -264,7 +264,7 @@ struct Studio: View {
                 HStack(spacing:10) {
                     Button { record(); art.surprise(); feedback += 1 } label: { Image(systemName:"dice") }.clearButton().accessibilityLabel("随机变奏")
                     Button { playing.toggle(); if !playing { art.phase = phase } } label: { Image(systemName:playing ? "pause.fill" : "play.fill") }.clearButton().accessibilityLabel(playing ? "暂停" : "播放")
-                    Button { full() } label: { Image(systemName:"arrow.up.left.and.down.right") }.clearButton().accessibilityLabel("全屏")
+                    Button { full() } label: { Image(systemName:"arrow.up.left.and.arrow.down.right") }.clearButton().accessibilityLabel("全屏")
                 }
             }
         }.padding(.horizontal,4)
@@ -298,7 +298,7 @@ struct Studio: View {
                 }
             } else { slider("亮度",\.light,0.2...2) }
             if tab == 0 { slider("起伏",\.fold,0...1) }
-            if tab == 1 { slider("光泽",\.light,0.2...2) }
+            if tab == 1 { slider("色移",\.shift,0...1) }
             if tab == 2 { slider("扭转",\.twist,0...1) }
         }.padding(14).lens(RoundedRectangle(cornerRadius:30,style:.continuous))
     }

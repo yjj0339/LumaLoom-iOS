@@ -1,7 +1,13 @@
 import XCTest
+import UIKit
 @testable import Loom
 
 final class Tests: XCTestCase {
+    @MainActor func testToolbarSymbols() {
+        for name in ["arrow.up.left.and.arrow.down.right", "arrow.down.right.and.arrow.up.left", "wand.and.stars", "square.stack.3d.up", "dice", "bookmark"] {
+            XCTAssertNotNil(UIImage(systemName:name),name)
+        }
+    }
     func testArt() throws {
         var results = Set<Data>()
         for i in 0..<6 {

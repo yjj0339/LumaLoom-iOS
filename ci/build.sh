@@ -39,8 +39,13 @@ xcrun simctl install "$device" "$app"
 xcrun simctl status_bar "$device" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 for screen in studio palette motion immersive library export backup magic save help; do
   xcrun simctl launch --terminate-running-process "$device" art.lumaloom.studio -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -preview "$screen"
-  sleep 4
-  xcrun simctl io "$device" screenshot "Screens/$screen.png"
+  if [[ "$screen" == studio ]]; then sleep 10; else sleep 5; fi
+  for attempt in 1 2 3 4; do
+    xcrun simctl io "$device" screenshot "Screens/$screen.png"
+    if [[ $(stat -f%z "Screens/$screen.png") -gt 130000 ]]; then break; fi
+    sleep 4
+  done
+  test "$(stat -f%z "Screens/$screen.png")" -gt 130000
 done
 ;;
 package)

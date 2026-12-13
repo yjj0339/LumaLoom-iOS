@@ -12,10 +12,15 @@ struct Art: Codable, Equatable, Sendable {
     var form = 1, palette = 0, seed = 17
     var yaw = -0.16, tilt = 0.28, zoom = 0.93, fold = 0.6, twist = 0.59, light = 1.15
     var phase = 0.0
+    var chroma: Double? = nil
+    var shift: Double {
+        get { chroma ?? 0.5 }
+        set { chroma = newValue }
+    }
     var name: String { Self.forms[form] }
     var valid: Bool {
         (0..<6).contains(form) && (0..<6).contains(palette) && (0...99999).contains(seed)
-        && (0...1).contains(fold) && (0...1).contains(twist) && (0.4...2.5).contains(zoom)
+        && (0...1).contains(shift) && (0...1).contains(fold) && (0...1).contains(twist) && (0.4...2.5).contains(zoom)
         && (0.2...2).contains(light) && abs(yaw) <= 7 && abs(tilt) <= 7 && abs(phase) <= 7
     }
     static func preset(_ i: Int) -> Self {
@@ -37,7 +42,7 @@ struct Art: Codable, Equatable, Sendable {
         var data = Data(count:w*h*4)
         data.withUnsafeMutableBytes { (ptr: UnsafeMutableRawBufferPointer) in
             weave(ptr.bindMemory(to: UInt8.self).baseAddress, Int32(w), Int32(h), Int32(form), Int32(palette),
-                  Float(phase), Float(yaw), Float(tilt), Float(zoom), Float(fold), Float(twist), Float(light), Int32(seed), quality)
+                  Float(phase), Float(yaw), Float(tilt), Float(zoom), Float(fold), Float(twist), Float(light), Float(shift), Int32(seed), quality)
         }
         guard let provider = CGDataProvider(data:data as CFData) else { return nil }
         return CGImage(width:w, height:h, bitsPerComponent:8, bitsPerPixel:32, bytesPerRow:w*4,
