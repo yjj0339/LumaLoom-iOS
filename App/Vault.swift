@@ -13,6 +13,7 @@ struct Shelf: Codable, Equatable {
     var items: [Work] = []
     var build = ""
     var planner: Planner? = nil
+    var islandState: Harbor? = nil
 }
 struct Archive: Codable {
     let format: Int
@@ -20,13 +21,14 @@ struct Archive: Codable {
     let digest: Data
     static func encode(_ shelf: Shelf) throws -> Data {
         let data = try JSONEncoder().encode(shelf)
-        return try JSONEncoder().encode(Archive(format:shelf.planner == nil ? 1 : 2, payload:data, digest:Data(SHA256.hash(data:data))))
+        return try JSONEncoder().encode(Archive(format:shelf.islandState != nil ? 3 : (shelf.planner == nil ? 1 : 2), payload:data, digest:Data(SHA256.hash(data:data))))
     }
     static func decode(_ data: Data) throws -> Shelf {
         let file = try JSONDecoder().decode(Self.self, from:data)
-        guard (1...2).contains(file.format), Data(SHA256.hash(data:file.payload)) == file.digest else { throw VaultError.invalid }
+        guard (1...3).contains(file.format), Data(SHA256.hash(data:file.payload)) == file.digest else { throw VaultError.invalid }
         let shelf = try JSONDecoder().decode(Shelf.self, from:file.payload)
-        guard (file.format == 1 || shelf.planner != nil), shelf.agenda.valid, shelf.draft.valid, shelf.items.allSatisfy({ $0.art.valid && $0.title.count <= 80 }),
+        guard (file.format != 2 || shelf.planner != nil), (file.format == 3) == (shelf.islandState != nil),
+              shelf.harbor.valid, shelf.agenda.valid, shelf.draft.valid, shelf.items.allSatisfy({ $0.art.valid && $0.title.count <= 80 }),
               Set(shelf.items.map(\.id)).count == shelf.items.count else { throw VaultError.invalid }
         return shelf
     }

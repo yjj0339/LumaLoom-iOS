@@ -6,6 +6,7 @@
 !/App/*.swift
 !/App/Light.h
 !/App/Light.cpp
+!/App/Island.cpp
 !/Tests/
 !/Tests/*.swift
 !/UITests/

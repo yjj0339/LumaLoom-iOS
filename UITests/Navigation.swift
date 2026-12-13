@@ -1,6 +1,26 @@
 import XCTest
 
 final class Navigation: XCTestCase {
+    @MainActor func testFromIslandToQuoteToPlan() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages","(zh-Hans)","-AppleLocale","zh_CN","-preview","island"]
+        app.launch()
+        let open = app.buttons["open-price"]
+        XCTAssertTrue(open.waitForExistence(timeout:35))
+        open.tap()
+        let save = app.buttons["save-quote"]
+        XCTAssertTrue(save.waitForExistence(timeout:20))
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
+        let send = app.buttons["send-plan"]
+        XCTAssertTrue(send.waitForExistence(timeout:15))
+        if !send.isHittable { app.swipeUp() }
+        send.tap()
+        XCTAssertTrue(app.tabBars.buttons["今天"].waitForExistence(timeout:20))
+        XCTAssertTrue(app.tabBars.buttons["今天"].isSelected)
+        XCTAssertTrue(app.buttons["todo"].firstMatch.waitForExistence(timeout:20))
+    }
     @MainActor func testCreateFitFocusAndReview() throws {
         continueAfterFailure = false
         let app = XCUIApplication()

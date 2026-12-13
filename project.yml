@@ -30,6 +30,7 @@ targets:
         CFBundleDevelopmentRegion: zh-Hans
         CFBundleLocalizations: [zh-Hans]
         UIUserInterfaceStyle: Light
+        NSCameraUsageDescription: 用相机拍摄照片，在手机上提取颜色、识别文字和制作作品卡。
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest:

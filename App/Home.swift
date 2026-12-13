@@ -21,9 +21,12 @@ struct Dawn: View {
 }
 
 enum Overlay: Identifiable {
+    case place(Place), landscape
     case edit(Plan), settings, backup, help, log(Session), printArt(Art), schedule
     var id: String {
         switch self {
+        case .place(let p): return p.rawValue
+        case .landscape: return "landscape"
         case .edit(let plan): return plan.id.uuidString
         case .settings: return "settings"
         case .backup: return "backup"
@@ -39,10 +42,12 @@ enum Screen: String, Identifiable {
     var id: String { rawValue }
 }
 @MainActor final class Flow: ObservableObject {
-    @Published var tab = 0
+    @Published var tab = 3
     init() {
         #if DEBUG
         let name = UserDefaults.standard.string(forKey:"preview")
+        if let name, name != "island" && name != "landscape" { tab = 0 }
+        if name == "tools" || Place(rawValue:name ?? "") != nil { tab = 4 }
         if name == "plans" { tab = 1 }
         if name == "review" || name == "log" { tab = 2 }
         #endif
@@ -74,12 +79,16 @@ struct Home: View {
     @State private var ready = false
     var body: some View {
         TabView(selection:$flow.tab) {
+            IslandHome().tabItem { Label("星屿",systemImage:"mountain.2.fill") }.tag(3)
             Today().tabItem { Label("今天",systemImage:"sun.max.fill") }.tag(0)
+            Toolbox().tabItem { Label("工具",systemImage:"square.grid.2x2.fill") }.tag(4)
             Schedule().tabItem { Label("计划",systemImage:"calendar") }.tag(1)
             Review().tabItem { Label("回顾",systemImage:"chart.bar.fill") }.tag(2)
         }
         .sheet(item:$flow.sheet) { route in
             switch route {
+            case .place(let place): HarborPage(place:place)
+            case .landscape: Landscape()
             case .edit(let item): EditPlan(plan:item)
             case .settings: Preferences()
             case .backup: Recovery(locked:false)
@@ -127,10 +136,8 @@ struct Home: View {
     #if DEBUG
     private func preview(_ page: String) {
         guard page != "first" else { return }
-        if !["today","plans","review","timer","edit","settings","log","fit"].contains(page) {
-            flow.cover = .studio
-            return
-        }
+        if let place = Place(rawValue:page) { flow.sheet = .place(place); return }
+        if page == "landscape" { flow.sheet = .landscape; return }
         let plan = Planner.sample(flow.today)
         vault.update { $0 = plan }
         switch page {

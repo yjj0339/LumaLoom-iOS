@@ -40,7 +40,7 @@ xcrun simctl ui "$device" appearance light
 xcrun simctl status_bar "$device" override --batteryState charged --batteryLevel 100 || true
 mkdir -p Review
 failed=0
-for screen in first today plans timer fit review edit settings log studio palette motion immersive library export backup magic save help; do
+for screen in first island landscape tools chat photo price sky today plans timer fit review edit settings log studio palette motion immersive library export backup magic save help; do
   ready=0
   for launch in 1 2; do
     run=$(xcrun simctl launch --terminate-running-process "$device" art.lumaloom.studio -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -preview "$screen")
