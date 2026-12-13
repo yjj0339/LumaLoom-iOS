@@ -119,8 +119,11 @@ struct ColorLab: View {
     @State private var alert: String?
     @State private var busy = false
     @State private var reading = false
-    @State private var card: UIImage?
-    @State private var result = false
+    private struct Card: Identifiable {
+        var id = UUID()
+        let image: UIImage
+    }
+    @State private var card: Card?
     @State private var copied = false
     @State private var token = UUID()
     @FocusState private var editing: Bool
@@ -147,12 +150,9 @@ struct ColorLab: View {
                             .onChange(of:title) { title = caption }
                         HStack(spacing:12) {
                             Button {
-                                let renderer = ImageRenderer(content:PrintCard(image:photo,swatches:colors,title:caption)
-                                    .frame(width:390).environment(\.colorScheme,.light))
-                                renderer.scale = 3
-                                card = renderer.uiImage
-                                if card != nil { result = true } else { alert = "暂时无法制卡，请重试。" }
+                                makeCard(photo)
                             } label: { Label("做作品卡",systemImage:"rectangle.portrait").frame(maxWidth:.infinity) }
+                            .accessibilityIdentifier("make-card")
                             Button { recognize(photo) } label: {
                                 Label(reading ? "识别中" : "识别文字",systemImage:"text.viewfinder").frame(maxWidth:.infinity)
                             }.disabled(reading)
@@ -194,18 +194,16 @@ struct ColorLab: View {
                 if let image { load(image.jpegData(compressionQuality:0.96)) }
             }.ignoresSafeArea()
         }
-        .sheet(isPresented:$result,onDismiss:{card = nil}) {
-            if let card {
+        .sheet(item:$card) { item in
                 NavigationStack {
                     ScrollView {
-                        Image(uiImage:card).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:22)).padding()
-                        ShareLink(item:Image(uiImage:card),preview:SharePreview("作品卡",image:Image(uiImage:card))) {
+                        Image(uiImage:item.image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:22)).padding()
+                        ShareLink(item:Image(uiImage:item.image),preview:SharePreview("作品卡",image:Image(uiImage:item.image))) {
                             Label("保存或分享",systemImage:"square.and.arrow.up").frame(maxWidth:.infinity)
-                        }.primaryGlass().padding(.horizontal)
+                        }.primaryGlass().padding(.horizontal).accessibilityIdentifier("share-card")
                     }.navigationTitle("作品卡").background { Dawn() }
-                        .toolbar { Button("完成") { result = false } }
+                        .toolbar { Button("完成") { card = nil } }
                 }
-            }
         }
         .alert("拾色相馆",isPresented:Binding(get:{alert != nil},set:{ if !$0 { alert = nil } })) {
             Button("好") {}
@@ -233,6 +231,13 @@ struct ColorLab: View {
             }
         }.paper()
     }
+    @MainActor func makeCard(_ image: CGImage) {
+        let renderer = ImageRenderer(content:PrintCard(image:image,swatches:colors,title:caption)
+            .frame(width:390).environment(\.colorScheme,.light))
+        renderer.scale = 3
+        if let output = renderer.uiImage { card = Card(image:output) }
+        else { alert = "暂时无法制卡，请重试。" }
+    }
     func openCamera() {
         guard UIImagePickerController.isSourceTypeAvailable(.camera) else { alert = "相机不可用，请从照片中选择。"; return }
         Task {
@@ -257,6 +262,12 @@ struct ColorLab: View {
                 let c = [n>>16,(n>>8)&255,n&255]
                 return (c.max() ?? 0)-(c.min() ?? 0)>50
             } ?? 0
+            #if DEBUG
+            if example && UserDefaults.standard.string(forKey:"preview") == "postcard" {
+                try? await Task.sleep(for:.milliseconds(600))
+                makeCard(pair.0)
+            }
+            #endif
         }
     }
     func recognize(_ image: CGImage) {

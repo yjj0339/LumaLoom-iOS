@@ -1,6 +1,21 @@
 import XCTest
 
 final class Navigation: XCTestCase {
+    @MainActor func testPickColorAndRenderCard() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages","(zh-Hans)","-AppleLocale","zh_CN","-preview","photo"]
+        app.launch()
+        let collect = app.buttons["collect"]
+        XCTAssertTrue(collect.waitForExistence(timeout:35))
+        collect.tap()
+        XCTAssertFalse(collect.isEnabled)
+        let button = app.buttons["make-card"]
+        XCTAssertTrue(button.waitForExistence(timeout:12))
+        if !button.isHittable { app.swipeUp() }
+        button.tap()
+        XCTAssertTrue(app.descendants(matching:.any)["share-card"].firstMatch.waitForExistence(timeout:25))
+    }
     @MainActor func testFromIslandToQuoteToPlan() {
         continueAfterFailure = false
         let app = XCUIApplication()

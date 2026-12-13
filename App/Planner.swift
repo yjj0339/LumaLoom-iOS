@@ -52,8 +52,9 @@ struct Plan: Identifiable, Codable, Equatable {
     var note = ""
     var completed: Set<Int> = []
     var stopped: Int?
+    var photoLesson: Int? = nil
     var valid: Bool {
-        !title.isEmpty && title.count <= 120 && note.count <= 1000 && (1...180).contains(minutes)
+        !title.isEmpty && title.count <= 120 && note.count <= 1000 && (1...180).contains(minutes) && (photoLesson.map { (0..<21).contains($0) } ?? true)
     }
     func occurs(_ day: Date, carry: Bool = false) -> Bool {
         let k = Day.key(day), first = Day.key(date)

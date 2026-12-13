@@ -54,6 +54,11 @@ enum Screen: String, Identifiable {
     }
     @Published var sheet: Overlay?
     @Published var cover: Screen?
+    var islandVisible: Bool {
+        guard tab == 3 && cover == nil else { return false }
+        if case .landscape? = sheet { return true }
+        return sheet == nil
+    }
     @Published var today = Day.start(Date())
     @Published var selected = Day.start(Date())
     @Published var receipt: Session?
@@ -136,6 +141,8 @@ struct Home: View {
     #if DEBUG
     private func preview(_ page: String) {
         guard page != "first" else { return }
+        if page == "postcard" { flow.sheet = .place(.photo); return }
+        if page == "memory" { flow.sheet = .place(.chat); return }
         if let place = Place(rawValue:page) { flow.sheet = .place(place); return }
         if page == "landscape" { flow.sheet = .landscape; return }
         let plan = Planner.sample(flow.today)

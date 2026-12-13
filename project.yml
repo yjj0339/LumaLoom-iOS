@@ -30,6 +30,7 @@ targets:
         CFBundleDevelopmentRegion: zh-Hans
         CFBundleLocalizations: [zh-Hans]
         UIUserInterfaceStyle: Light
+        NSPhotoLibraryAddUsageDescription: 将你主动选择保存的作品卡、壁纸或短片添加到照片。
         NSCameraUsageDescription: 用相机拍摄照片，在手机上提取颜色、识别文字和制作作品卡。
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

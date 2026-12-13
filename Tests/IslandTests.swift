@@ -59,6 +59,25 @@ final class IslandTests: XCTestCase {
         XCTAssertEqual(Navigator.reply("给点建议",shelf,Date()).tool,.photo)
         XCTAssertEqual(Navigator.reply("想看星空",shelf,Date()).tool,.sky)
     }
+    func testPhotoSeriesScheduling() throws {
+        let today = Day.start(Date())
+        var plans = [Plan]()
+        for i in 0...2 {
+            let group = PhotoSeries.pending(i,plans,from:today)
+            XCTAssertEqual(group.count,7)
+            XCTAssertEqual(group.last?.date,Day.add(6,today))
+            XCTAssertTrue(group.allSatisfy { $0.valid && !$0.note.isEmpty && $0.minutes == 15 })
+            plans += group
+            XCTAssertTrue(PhotoSeries.pending(i,plans,from:today).isEmpty)
+        }
+        XCTAssertEqual(Set(plans.compactMap(\.photoLesson)).count,21)
+        plans.removeFirst()
+        let additions = PhotoSeries.pending(0,plans,from:today)
+        XCTAssertEqual(additions.count,1)
+        XCTAssertEqual(additions.first?.photoLesson,0)
+        let saved = try Archive.decode(Archive.encode(Shelf(planner:Planner(plans:plans))))
+        XCTAssertEqual(saved.agenda.plans,plans)
+    }
     func testMoon() {
         XCTAssertEqual(Lunation(Lunation.start).lit,0,accuracy:0.00001)
         XCTAssertEqual(Lunation(Lunation.start.addingTimeInterval(43200*Lunation.period)).lit,1,accuracy:0.00001)

@@ -15,6 +15,7 @@ enum Navigator {
         let state = shelf.harbor
         func matches(_ keys: [String],in text: String) -> Bool { keys.contains { text.contains($0) } }
         func topic(_ text: String) -> Place? {
+            if matches(["练习","课程","学习摄影","七日","七天","挑战"],in:text) { return .course }
             if matches(["报价","赚钱","成本","接单","创业","客户","定价"],in:text) { return .price }
             if matches(["月","星空","太空","宇宙","天文"],in:text) { return .sky }
             if matches(["拍","摄影","电影","影视","色彩","照片","取色","设计","视频"],in:text) { return .photo }
@@ -29,6 +30,8 @@ enum Navigator {
         }
         let focus = topic(question) ?? (state.personal ? topic(state.memory) ?? state.favorite : nil)
         switch focus {
+        case .course:
+            return Tip(text:"选一个你愿意连续观察七天的主题吧。每天只拍一个镜头，最后把它们排成一个故事。",tool:.course)
         case .price:
             return Tip(text:"先选出你最满意的三张照片，做一组给客户看的样片。再把沟通、拍摄和修图时间都算进去，看看这次接单值不值得。",tool:.price,task:"选三张样片，整理一份拍摄报价")
         case .sky:
@@ -87,7 +90,7 @@ struct Companion: View {
                     }
                     Text(welcome).lineSpacing(4).frame(maxWidth:.infinity,alignment:.leading).paper()
                     if turns.isEmpty {
-                        ForEach(["今天先做什么？","给我一个电影感拍摄点子","想用摄影接单，怎么报价？","今天有点累，想放松一下"],id:\.self) { q in
+                        ForEach(["今天先做什么？","我想练习拍电影感照片","想用摄影接单，怎么报价？","今天有点累，想放松一下"],id:\.self) { q in
                             Button { ask(q) } label: {
                                 HStack {
                                     Text(q).multilineTextAlignment(.leading)
@@ -124,6 +127,14 @@ struct Companion: View {
             }
         }
         .sheet(isPresented:$settings) { preferences }
+        .task {
+            #if DEBUG
+            if UserDefaults.standard.string(forKey:"preview") == "memory" {
+                try? await Task.sleep(for:.milliseconds(800))
+                remember("")
+            }
+            #endif
+        }
         .onDisappear { request?.cancel(); waiting = false; speaker.stopSpeaking(at:.immediate); reading = nil }
     }
     @ViewBuilder func bubble(_ tip: Tip) -> some View {
@@ -173,10 +184,10 @@ struct Companion: View {
                         .lineLimit(3...8)
                     Text("\(note.count) / 500 字").font(.caption).foregroundStyle(note.count > 500 ? Color.red : .secondary)
                 } footer: {
-                    Text("开启后，小曜可参考上面的文字，并统计相馆、报价和观星台的打开次数。关闭后暂停统计和使用，保留原有内容。")
+                    Text("开启后，小曜可参考上面的文字，并统计相馆、七日摄影、报价和观星台的打开次数。关闭后暂停统计和使用，保留原有内容。")
                 }
                 Section("已记录的偏好") {
-                    ForEach([Place.photo,.price,.sky]) { item in
+                    ForEach([Place.photo,.course,.price,.sky]) { item in
                         LabeledContent(item.title,value:"\(state.visits[item.rawValue,default:0]) 次")
                     }
                     Button("清空当前偏好并关闭",role:.destructive) {

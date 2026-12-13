@@ -1,10 +1,11 @@
 import Foundation
 
 enum Place: String, CaseIterable, Identifiable {
-    case photo, price, chat, sky
+    case photo, price, chat, sky, course
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .course: return "七日摄影"
         case .photo: return "拾色相馆"
         case .price: return "接单报价"
         case .chat: return "小曜"
@@ -13,6 +14,7 @@ enum Place: String, CaseIterable, Identifiable {
     }
     var symbol: String {
         switch self {
+        case .course: return "photo.on.rectangle.angled"
         case .photo: return "camera.fill"
         case .price: return "yensign.circle.fill"
         case .chat: return "bubble.left.and.bubble.right.fill"

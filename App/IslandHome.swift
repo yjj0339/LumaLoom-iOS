@@ -44,6 +44,7 @@ struct IslandScene: View {
     @State private var touched = Date()
     @State private var reset = 0
     @State private var moving = true
+    @State private var resting = false
     private struct Key: Equatable {
         let state: Harbor, flowers: Int, active: Bool, reduce: Bool, reset: Int
     }
@@ -58,6 +59,7 @@ struct IslandScene: View {
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance:5).onChanged { e in
                 drag = e.translation
+                resting = false
                 touched = Date()
             }.onEnded { e in
                 turn = (turn-Double(e.translation.width)*0.011).truncatingRemainder(dividingBy:2 * .pi)
@@ -66,6 +68,7 @@ struct IslandScene: View {
             })
             .simultaneousGesture(MagnifyGesture().onChanged { e in
                 pinch = Double(e.magnification)
+                resting = false
                 touched = Date()
             }.onEnded { e in
                 zoom = min(1.85,max(0.68,zoom*Double(e.magnification)))
@@ -85,6 +88,7 @@ struct IslandScene: View {
         .task(id:Key(state:state,flowers:flowers,active:active && phase == .active,reduce:reduce,reset:reset)) {
             guard active && phase == .active else { return }
             touched = Date()
+            resting = false
             var last = Date()
             var idleFrame = false
             while !Task.isCancelled {
@@ -93,7 +97,8 @@ struct IslandScene: View {
                 let pitch = min(1.1,max(0.13,tilt+Double(drag.height)*0.006))
                 let scale = min(1.85,max(0.68,zoom*pinch))
                 let interacting = drag != .zero || pinch != 1 || now.timeIntervalSince(touched) < 0.15
-                let animate = moving && !reduce && !ProcessInfo.processInfo.isLowPowerModeEnabled && now.timeIntervalSince(touched) < 30
+                if !resting && now.timeIntervalSince(touched) >= 30 { resting = true }
+                let animate = moving && !reduce && !ProcessInfo.processInfo.isLowPowerModeEnabled && !resting
                 if animate { clock += min(0.15,now.timeIntervalSince(last)) }
                 last = now
                 if interacting || animate || !idleFrame {
@@ -113,11 +118,11 @@ struct IslandScene: View {
         .overlay(alignment:.bottomTrailing) {
             HStack {
                 Button { restore() } label: { Image(systemName:"viewfinder") }.clearButton().accessibilityLabel("回到正面")
-                if !reduce {
-                    Button { moving.toggle(); touched = Date() } label: { Image(systemName:moving ? "pause.fill" : "play.fill") }
-                        .clearButton().accessibilityLabel(moving ? "暂停岛上动画" : "播放岛上动画")
+                if !reduce && !ProcessInfo.processInfo.isLowPowerModeEnabled {
+                    Button { moving = resting || !moving; resting = false; touched = Date() } label: { Image(systemName:moving && !resting ? "pause.fill" : "play.fill") }
+                        .clearButton().accessibilityLabel(moving && !resting ? "暂停岛上动画" : "播放岛上动画")
                 }
-            }.padding(.horizontal,18).padding(.bottom,8)
+            }.padding(.horizontal,18).padding(.bottom,14)
         }
     }
     private func restore() {
@@ -134,15 +139,12 @@ struct IslandHome: View {
     var body: some View {
         GeometryReader { box in
             let small = box.size.height < 630
-            let w = min(box.size.width,(box.size.height-(small ? 142 : 185))/1.25)
             ZStack {
                 let sky = [0x9bdbff,0xffcddd,0xffd098,0xbccdfd][state.season]
                 LinearGradient(colors:[Color(swatch:sky),Color(swatch:0xf9fdff),Color(swatch:0xe6ecff)],startPoint:.top,endPoint:.bottom)
                     .ignoresSafeArea()
                 RadialGradient(colors:[.white.opacity(0.98),.white.opacity(0.3),.clear],center:UnitPoint(x:0.14,y:0.22),startRadius:24,endRadius:165)
                     .ignoresSafeArea()
-                IslandScene(state:state,flowers:min(8,count),active:flow.tab == 3 && flow.sheet == nil && flow.cover == nil,onHit:hit)
-                    .frame(width:max(160,w),height:max(200,w*1.25)).offset(y:small ? -20 : -30)
                 VStack(spacing:0) {
                     HStack {
                         VStack(alignment:.leading,spacing:4) {
@@ -154,8 +156,13 @@ struct IslandHome: View {
                         Button { flow.sheet = .landscape } label: { Image(systemName:"slider.horizontal.3") }
                             .clearButton().accessibilityLabel("装扮小岛").accessibilityIdentifier("customize")
                         Button { flow.sheet = .help } label: { Image(systemName:"questionmark") }.clearButton().accessibilityLabel("使用说明")
-                    }.padding(.top,6)
-                    Spacer()
+                    }.padding(.top,6).zIndex(1)
+                    GeometryReader { area in
+                        let w = max(1,min(area.size.width,area.size.height/1.16))
+                        IslandScene(state:state,flowers:min(8,count),active:flow.islandVisible,onHit:hit)
+                            .frame(width:w,height:w*1.25)
+                            .position(x:area.size.width/2,y:min(area.size.height/2,area.size.height-w*0.625))
+                    }.padding(.horizontal,-18)
                     VStack(spacing:small ? 8 : 12) {
                         Button { flow.sheet = .place(.chat) } label: {
                             HStack(spacing:12) {
@@ -241,6 +248,6 @@ struct Landscape: View {
                 }
             }.navigationTitle("装扮小岛").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("完成") { dismiss() } }
-        }.presentationDetents([.medium,.large])
+        }.presentationDetents([.fraction(0.69),.large])
     }
 }

@@ -27,6 +27,9 @@ struct Toolbox: View {
                         }.buttonStyle(.plain)
                     }
                     VStack(spacing:16) {
+                        Button { flow.sheet = .place(.course) } label: { row("七日摄影",Place.course.symbol) }
+                            .accessibilityIdentifier("tool-course")
+                        Divider()
                         Button { flow.cover = .fit } label: { row("有空做什么","clock") }
                         Divider()
                         Button { flow.sheet = .landscape } label: { row("装扮小岛","mountain.2") }
@@ -78,15 +81,17 @@ struct HarborPage: View {
         @EnvironmentObject var vault: Vault
         @State private var seen = false
         var body: some View {
-            Group {
+            ZStack {
+                Dawn()
                 switch place {
+                case .course: PhotoCourse()
                 case .photo: ColorLab()
                 case .price: Pricing()
                 case .chat: Companion()
                 case .sky: MoonDeck()
                 }
             }.navigationTitle(place.title).navigationBarTitleDisplayMode(.inline)
-                .background { Dawn() }
+                .toolbar { ToolbarItem(placement:.principal) { Text(place.title).font(.headline) } }
                 .onAppear {
                     if !seen { seen = true; vault.decorate { $0.visit(place) } }
                 }
