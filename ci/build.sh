@@ -36,6 +36,7 @@ xcodebuild "${base[@]}" -destination "platform=iOS Simulator,id=$device" -parall
 screens)
 app=Build/Build/Products/Debug-iphonesimulator/Loom.app
 xcrun simctl install "$device" "$app"
+xcrun simctl ui "$device" appearance light
 xcrun simctl status_bar "$device" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 for screen in studio palette motion immersive library export backup magic save help; do
   xcrun simctl launch --terminate-running-process "$device" art.lumaloom.studio -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -preview "$screen"

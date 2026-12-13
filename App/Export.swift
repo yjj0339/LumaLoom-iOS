@@ -90,7 +90,7 @@ struct ExportView: View {
                 Still(art:art, ratio:kind.ratio, width:640)
                     .aspectRatio(kind.ratio,contentMode:.fit)
                     .clipShape(RoundedRectangle(cornerRadius:24))
-                    .overlay(RoundedRectangle(cornerRadius:24).stroke(.white.opacity(0.15)))
+                    .overlay(RoundedRectangle(cornerRadius:24).stroke(.indigo.opacity(0.13)))
                     .padding(.vertical,6)
                 Picker("格式",selection:$kind) {
                     ForEach(Output.allCases,id:\.self) { Text($0.title).tag($0) }

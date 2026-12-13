@@ -28,7 +28,7 @@ struct Still: View {
     @State private var picture: CGImage?
     var body: some View {
         ZStack {
-            Color.black
+            Color(red:0.975,green:0.979,blue:1)
             if let picture { Image(decorative:picture,scale:1).resizable() }
         }.task(id:Key(art:art,ratio:ratio,width:width)) {
             let source = art, w = width, h = Int(CGFloat(width)/ratio)
@@ -50,7 +50,7 @@ struct LiveArt: View {
     var body: some View {
         GeometryReader { box in
             ZStack {
-                Color.black
+                Color(red:0.975,green:0.979,blue:1)
                 if let picture { Image(decorative:picture,scale:1).resizable() }
             }.task(id:scene) {
                 guard scene == .active else { return }
@@ -108,7 +108,7 @@ enum Panel: String, Identifiable {
             Group {
                 if vault.blocked { Recovery(locked:true) }
                 else { Studio() }
-            }.environmentObject(vault).preferredColorScheme(.dark).environment(\.locale,Locale(identifier:"zh_CN"))
+            }.environmentObject(vault).preferredColorScheme(.light).environment(\.locale,Locale(identifier:"zh_CN"))
         }
     }
 }
@@ -137,7 +137,7 @@ struct Studio: View {
         GeometryReader { geo in
             let compact = geo.size.height < 700
             ZStack {
-                Color.black.ignoresSafeArea()
+                Color(red:0.975,green:0.979,blue:1).ignoresSafeArea()
                 LiveArt(art:$art, playing:$playing, panel:$panel, phase:$phase)
                     .frame(width:geo.size.width,height:geo.size.height+150)
                     .offset(y:immersive ? 0 : (compact ? -88 : -112))
@@ -214,9 +214,9 @@ struct Studio: View {
             Color(red:Double(n>>16)/255,green:Double((n>>8)&255)/255,blue:Double(n&255)/255)
         }
         return ZStack {
-            RadialGradient(colors:[tone(stops[0]).opacity(0.50),.clear],center:UnitPoint(x:0.06,y:0.80),startRadius:0,endRadius:size.width*0.76)
-            RadialGradient(colors:[tone(stops[2]).opacity(0.31),.clear],center:UnitPoint(x:0.98,y:0.84),startRadius:0,endRadius:size.width*0.68)
-            RadialGradient(colors:[tone(stops[1]).opacity(0.21),.clear],center:UnitPoint(x:0.86,y:0.02),startRadius:0,endRadius:size.width*0.54)
+            RadialGradient(colors:[tone(stops[0]).opacity(0.25),.clear],center:UnitPoint(x:0.06,y:0.80),startRadius:0,endRadius:size.width*0.76)
+            RadialGradient(colors:[tone(stops[2]).opacity(0.20),.clear],center:UnitPoint(x:0.98,y:0.84),startRadius:0,endRadius:size.width*0.68)
+            RadialGradient(colors:[tone(stops[1]).opacity(0.16),.clear],center:UnitPoint(x:0.86,y:0.02),startRadius:0,endRadius:size.width*0.54)
         }.frame(width:size.width,height:size.height+230).animation(.easeInOut(duration:reduce ? 0 : 0.35),value:art.palette)
     }
     private var header: some View {
@@ -257,8 +257,8 @@ struct Studio: View {
         HStack(spacing:10) {
             VStack(alignment:.leading,spacing:4) {
                 Text(art.name).font(.title2.bold())
-                Text(Art.colors[art.palette] + "  ·  拖动旋转，双指缩放").font(.caption).foregroundStyle(.white.opacity(0.76))
-            }.shadow(radius:4)
+                Text(Art.colors[art.palette] + "  ·  拖动旋转，双指缩放").font(.caption).foregroundStyle(.primary.opacity(0.70))
+            }
             Spacer(minLength:0)
             GlassGroup {
                 HStack(spacing:10) {
@@ -291,7 +291,7 @@ struct Studio: View {
                                     },center:.bottomLeading,startAngle:.degrees(-90),endAngle:.zero)
                                 }
                             }.aspectRatio(1,contentMode:.fit).clipShape(Circle())
-                                .padding(2).overlay(Circle().stroke(.white.opacity(selected ? 1 : 0.13),lineWidth:selected ? 2 : 1))
+                                .padding(2).overlay(Circle().stroke(Color.indigo.opacity(selected ? 1 : 0.16),lineWidth:selected ? 2 : 1))
                         }.buttonStyle(.plain).accessibilityLabel(tab == 0 ? Art.forms[i] : Art.colors[i])
                             .accessibilityAddTraits(selected ? .isSelected : [])
                     }
@@ -306,7 +306,7 @@ struct Studio: View {
         HStack(spacing:14) {
             Text(title).font(.subheadline)
             Slider(value:Binding(get:{ art[keyPath:path] },set:{ art[keyPath:path] = $0 }),in:range,onEditingChanged:{ if $0 { record() } })
-                .tint(.white).accessibilityLabel(title)
+                .tint(.indigo).accessibilityLabel(title)
             Text("\(Int((art[keyPath:path]*100).rounded()))").monospacedDigit().font(.caption).frame(width:30)
         }
     }

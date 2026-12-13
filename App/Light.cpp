@@ -131,14 +131,22 @@ void weave(uint8_t *pixels,int w,int h,int form,int palette,float t,float yaw,fl
     vector<V> glow(W*H),temp(W*H);
     for(int y=0;y<h;y++)for(int x=0;x<w;x++)glow[y/6*W+x/6]+=buf[y*w+x]*(1.f/36);
     blur(glow,temp,W,H,max(1,W/42));blur(glow,temp,W,H,max(1,W/50));
-    V fog=pigments[palette][0]*.042f+V{.002f,.0025f,.006f};
-    auto tone=[](float a){a=max(0.f,a);return uint8_t(255.f*sqrtf(a/(1+a)));};
+    V fog=pigments[palette][0];
+    auto tone=[](float a){return uint8_t(255.f*min(1.f,max(0.f,a)));};
     for(int y=0;y<h;y++)for(int x=0;x<w;x++){
         float u=float(x-w/2)/w,v=float(y-h/2)/w,fade=1/(1+5*(u*u+v*v));
         int ix=min(x/6,W-2),iy=min(y/6,H-2),g=iy*W+ix;
         float fx=(x%6)/6.f,fy=(y%6)/6.f;
         V halo=mix(mix(glow[g],glow[g+1],fx),mix(glow[g+W],glow[g+W+1],fx),fy);
-        V c=buf[y*w+x]+halo*.45f+fog*(fade*fade);
+        V pigment=buf[y*w+x]+halo*.26f;
+        float hi=max(.0001f,max(pigment.x,max(pigment.y,pigment.z)));
+        float lo=max(0.f,min(pigment.x,min(pigment.y,pigment.z)));
+        V paper=mix({.975f,.979f,1.f},mix({.835f,.86f,.97f},fog,.12f),.6f*fade*fade);
+        float ink=1.f-1.f/(1.f+hi*4.4f);
+        V pure=(pigment+V{-lo,-lo,-lo}*.86f)*(1.f/hi);
+        V color=pure*.92f+V{.04f,.016f,.12f};
+        V c=mix(paper,color,ink);
+        c=mix(c,{1,1,1},.88f*hi/(hi+6.f));
         int idx=(y*w+x)*4;
         pixels[idx]=tone(c.z);pixels[idx+1]=tone(c.y);pixels[idx+2]=tone(c.x);pixels[idx+3]=255;
     }
