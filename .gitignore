@@ -1,0 +1,17 @@
+*
+!/.github/
+!/.github/workflows/
+!/.github/workflows/ios.yml
+!/App/
+!/App/*.swift
+!/App/Light.h
+!/App/Light.cpp
+!/Tests/
+!/Tests/*.swift
+!/ci/
+!/ci/*.sh
+!/ci/icon.cpp
+!/ci/icon.swift
+!/project.yml
+!/.gitignore
+!/README.md

@@ -1,0 +1,10 @@
+#pragma once
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+void weave(uint8_t *pixels, int width, int height, int form, int palette, float time,
+           float yaw, float tilt, float scale, float fold, float twist, float light, int seed, int quality);
+#ifdef __cplusplus
+}
+#endif
