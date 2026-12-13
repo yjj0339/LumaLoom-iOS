@@ -58,6 +58,9 @@ struct LiveArt: View {
                 var previous: Art?
                 var oldSize = CGSize.zero
                 var oldMoving = false
+                var targetWidth = 720
+                var samples = 0
+                var elapsed = 0.0
                 while !Task.isCancelled {
                     let now = Date()
                     let size = box.size
@@ -66,12 +69,22 @@ struct LiveArt: View {
                     var sample = art
                     sample.phase = phase
                     if sample != previous || size != oldSize || moving != oldMoving {
-                        let w = moving ? 740 : 1120
+                        let w = moving ? targetWidth : 1120
                         let h = max(16,min(3600,Int(size.height * CGFloat(w) / max(1,size.width))))
                         let snapshot = sample, quality: Int32 = moving ? -1 : 0
                         let result = await Task.detached(priority:.userInitiated) { snapshot.raster(w,h,quality:quality) }.value
                         if Task.isCancelled { return }
                         picture = result
+                        if moving {
+                            samples += 1
+                            elapsed += Date().timeIntervalSince(now)
+                            if samples == 12 {
+                                if elapsed > 0.48 { targetWidth = max(432,targetWidth-96) }
+                                if elapsed < 0.26 { targetWidth = min(864,targetWidth+48) }
+                                elapsed = 0
+                                samples = 0
+                            }
+                        }
                         previous = sample
                         oldSize = size
                         oldMoving = moving
@@ -302,4 +315,5 @@ struct Studio: View {
     }
     private func replace(_ value: Art) { record(); art = value; phase = value.phase; feedback += 1 }
 }
+
 

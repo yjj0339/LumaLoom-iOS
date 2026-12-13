@@ -1,7 +1,10 @@
 set -euo pipefail
+version="1.$GITHUB_RUN_NUMBER.$((GITHUB_RUN_ATTEMPT-1))"
+base=(-project Loom.xcodeproj -scheme Loom -derivedDataPath Build "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER")
+case "$1" in
+setup)
 xcodebuild -version
 xcrun --sdk iphoneos --show-sdk-version
-version="1.$GITHUB_RUN_NUMBER.$((GITHUB_RUN_ATTEMPT-1))"
 if ! command -v xcodegen >/dev/null; then
   HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
 fi
@@ -20,10 +23,13 @@ for runtime in sorted((k for k in devices if ".iOS-" in k),key=lambda k:tuple(ma
   print(next((p for p in phones if p["name"].endswith(" Pro")),phones[0])["udid"])
   break')
 test -n "$device"
-echo "$device"
+echo "device=$device" >> "$GITHUB_ENV"
 xcrun simctl boot "$device" || true
-base=(-project Loom.xcodeproj -scheme Loom -derivedDataPath Build "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER")
+;;
+test)
 xcodebuild "${base[@]}" -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -quiet test
+;;
+screens)
 app=Build/Build/Products/Debug-iphonesimulator/Loom.app
 xcrun simctl install "$device" "$app"
 for screen in studio palette motion immersive library export backup magic; do
@@ -31,6 +37,8 @@ for screen in studio palette motion immersive library export backup magic; do
   sleep 4
   xcrun simctl io "$device" screenshot "Screens/$screen.png"
 done
+;;
+package)
 xcodebuild "${base[@]}" -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet build
 mkdir Payload
 cp -R Build/Build/Products/Release-iphoneos/Loom.app Payload/
@@ -38,3 +46,5 @@ test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Payload/Lo
 test ! -d Payload/Loom.app/_CodeSignature
 ditto -c -k --keepParent Payload "Loom-$version.ipa"
 unzip -tq "Loom-$version.ipa"
+;;
+esac
