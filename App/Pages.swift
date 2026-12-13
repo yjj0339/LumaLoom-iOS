@@ -198,7 +198,9 @@ struct Help: View {
                     Text("作品只存在这台设备上。换签名、卸载前，请先到「备份与找回」导出文件。")
                 }
                 Section("版本") {
-                    Text("织光  " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "") + "  （" + (Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "") + "）")
+                    let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
+                    let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? ""
+                    Text("织光  \(version) （\(build)）")
                 }
             }.navigationTitle("使用说明").toolbar { Button("完成") { dismiss() } }
         }
