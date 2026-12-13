@@ -44,10 +44,21 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: art.lumaloom.tests
+  LoomUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Loom
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: art.lumaloom.uitests
+        TEST_TARGET_NAME: Loom
 schemes:
   Loom:
     build:
       targets:
         Loom: all
     test:
-      targets: [LoomTests]
+      targets: [LoomTests, LoomUITests]

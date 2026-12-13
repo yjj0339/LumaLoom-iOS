@@ -191,7 +191,11 @@ extension Shelf {
     @discardableResult func update(_ edit: (inout Planner) -> Void) -> Bool {
         var next = shelf
         edit(&next.agenda)
-        return next == shelf || commit(next)
+        if next == shelf { return true }
+        let sync = next.agenda.active != shelf.agenda.active || next.agenda.notify != shelf.agenda.notify
+        guard commit(next) else { return false }
+        if sync && defaults != nil { Bell.sync(next.agenda) }
+        return true
     }
 }
 

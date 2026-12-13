@@ -35,11 +35,18 @@ enum Overlay: Identifiable {
     }
 }
 enum Screen: String, Identifiable {
-    case timer, studio
+    case timer, studio, fit
     var id: String { rawValue }
 }
 @MainActor final class Flow: ObservableObject {
     @Published var tab = 0
+    init() {
+        #if DEBUG
+        let name = UserDefaults.standard.string(forKey:"preview")
+        if name == "plans" { tab = 1 }
+        if name == "review" || name == "log" { tab = 2 }
+        #endif
+    }
     @Published var sheet: Overlay?
     @Published var cover: Screen?
     @Published var today = Day.start(Date())
@@ -86,6 +93,7 @@ struct Home: View {
             switch view {
             case .timer: Countdown()
             case .studio: Studio()
+            case .fit: FitPage()
             }
         }
         .environmentObject(flow).tint(.indigo)
@@ -93,12 +101,16 @@ struct Home: View {
             guard !ready else { return }
             ready = true
             #if DEBUG
-            if let page = UserDefaults.standard.string(forKey:"preview") { preview(page) }
+            if let page = UserDefaults.standard.string(forKey:"preview") {
+                Task { @MainActor in
+                    try? await Task.sleep(for:.milliseconds(220))
+                    preview(page)
+                }
+            }
             #endif
-            if vault.shelf.agenda.active != nil { Bell.sync(vault.shelf.agenda) }
+            Bell.sync(vault.shelf.agenda)
         }
-        .onChange(of:vault.shelf.agenda.active) { Bell.sync(vault.shelf.agenda) }
-        .onChange(of:vault.shelf.agenda.notify) { Bell.sync(vault.shelf.agenda) }
+        .onChange(of:vault.recoveryID) { flow.receipt = nil; Bell.sync(vault.shelf.agenda) }
         .task(id:scene) {
             while !Task.isCancelled && scene == .active {
                 let day = Day.start(Date())
@@ -115,21 +127,21 @@ struct Home: View {
     #if DEBUG
     private func preview(_ page: String) {
         guard page != "first" else { return }
-        if !["today","plans","review","timer","edit","settings","log"].contains(page) {
+        if !["today","plans","review","timer","edit","settings","log","fit"].contains(page) {
             flow.cover = .studio
             return
         }
         let plan = Planner.sample(flow.today)
         vault.update { $0 = plan }
         switch page {
-        case "plans": flow.tab = 1
-        case "review": flow.tab = 2
+        case "fit": flow.cover = .fit
+        case "plans","review": break
         case "timer":
             vault.update { $0.start(plan.plans.first,now:Date().addingTimeInterval(-322)) }
             flow.cover = .timer
         case "edit": flow.sheet = .edit(plan.plans[0])
         case "settings": flow.sheet = .settings
-        case "log": flow.tab = 2; flow.sheet = .log(plan.sessions[0])
+        case "log": flow.sheet = .log(plan.sessions[0])
         default: break
         }
     }
@@ -205,6 +217,11 @@ struct Today: View {
                             Text("\(list.filter { $0.done(date) }.count)/\(list.count)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
                         Spacer()
+                        if p.active == nil && list.contains(where:{ !$0.done(date) }) {
+                            Button { flow.cover = .fit } label: {
+                                Text("有空做什么").font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight:40)
+                            }.accessibilityIdentifier("suggest").accessibilityHint("按空闲时间推荐能安排的事")
+                        }
                         Button { flow.sheet = .edit(Plan(date:date,minutes:p.quick)) } label: {
                             Label("添加",systemImage:"plus").font(.subheadline.bold()).padding(.horizontal,6).frame(height:36)
                         }.buttonStyle(.plain).foregroundStyle(.indigo).padding(.horizontal,8).lens(Capsule())
@@ -235,7 +252,7 @@ struct Today: View {
                 Text(title).font(.subheadline.bold())
                 Text("\(minutes) 分钟").font(.caption).foregroundStyle(.secondary)
             }.frame(maxWidth:.infinity).padding(.vertical,12).background(field.color.opacity(0.08),in:RoundedRectangle(cornerRadius:18))
-        }.buttonStyle(.plain)
+        }.buttonStyle(.plain).accessibilityIdentifier("start-"+title)
     }
 }
 struct GoalCard: View {

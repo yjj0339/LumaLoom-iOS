@@ -8,6 +8,8 @@
 !/App/Light.cpp
 !/Tests/
 !/Tests/*.swift
+!/UITests/
+!/UITests/*.swift
 !/ci/
 !/ci/*.sh
 !/ci/icon.cpp

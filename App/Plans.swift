@@ -114,7 +114,7 @@ struct PlanList: View {
         HStack(spacing:9) {
             if canAct {
                 Button {
-                    withAnimation(.snappy) {
+                    _ = withAnimation(.snappy) {
                         vault.update { book in
                             guard let i = book.plans.firstIndex(where:{ $0.id == item.id }) else { return }
                             book.plans[i].toggle(day)
@@ -125,7 +125,7 @@ struct PlanList: View {
                     Image(systemName:done ? "checkmark.circle.fill" : "circle")
                         .font(.system(size:25)).foregroundStyle(done ? Color.indigo : .secondary)
                         .frame(width:36,height:46)
-                }.accessibilityLabel(done ? "取消完成" : "标记完成")
+                }.accessibilityIdentifier(done ? "done" : "todo").accessibilityLabel(done ? "取消完成" : "标记完成")
             } else {
                 Image(systemName:item.field.symbol).foregroundStyle(item.field.color).frame(width:32)
             }
@@ -151,7 +151,7 @@ struct PlanList: View {
                     Image(systemName:active == nil ? "play.fill" : "timer")
                         .font(.subheadline).frame(width:39,height:39)
                         .foregroundStyle(.indigo).background(Color.indigo.opacity(0.09),in:Circle())
-                }.accessibilityLabel("专注于" + item.title)
+                }.accessibilityIdentifier("focusPlan").accessibilityLabel("专注于" + item.title)
             } else {
                 Image(systemName:"chevron.right").font(.caption).foregroundStyle(.tertiary)
             }
@@ -208,7 +208,7 @@ struct EditPlan: View {
             .toolbar {
                 ToolbarItem(placement:.cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement:.confirmationAction) {
-                    Button(lines.count > 1 ? "添加 \(lines.count) 件" : "保存") { save() }.disabled(!valid || generating)
+                    Button(lines.count > 1 ? "添加 \(lines.count) 件" : "保存") { save() }.disabled(!valid || generating).accessibilityIdentifier("savePlan")
                 }
             }
             .confirmationDialog("移除整个计划？已记录的专注时间会保留。",isPresented:$remove,titleVisibility:.visible) {

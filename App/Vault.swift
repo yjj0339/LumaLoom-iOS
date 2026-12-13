@@ -47,6 +47,7 @@ struct FileBackup: FileDocument {
 @MainActor final class Vault: ObservableObject {
     @Published private(set) var shelf = Shelf()
     @Published private(set) var blocked = false
+    @Published private(set) var recoveryID = UUID()
     @Published var warning: String?
     let root: URL
     let version: String
@@ -136,5 +137,6 @@ struct FileBackup: FileDocument {
         try write(Archive.encode(value),main)
         load()
         if blocked { throw VaultError.invalid }
+        recoveryID = UUID()
     }
 }

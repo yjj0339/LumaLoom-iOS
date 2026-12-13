@@ -98,14 +98,14 @@ struct Countdown: View {
                     HStack(spacing:14) {
                         Button { stop = true } label: {
                             Text("结束").font(.headline).frame(minWidth:80,minHeight:52).lens(Capsule())
-                        }
+                        }.accessibilityIdentifier("endRound")
                         Button {
                             if run.remaining(Date()) == 0 { flow.settle(vault) }
                             else { vault.update { $0.active?.pauseOrResume(Date()) } }
                         } label: {
                             Label(run.deadline == nil ? "继续专注" : "暂停",systemImage:run.deadline == nil ? "play.fill" : "pause.fill")
                                 .font(.headline).frame(maxWidth:.infinity)
-                        }.primaryGlass()
+                        }.primaryGlass().accessibilityIdentifier(run.deadline == nil ? "resume" : "pause")
                     }
                     Text("收起或锁屏后仍按结束时间计时").font(.footnote).foregroundStyle(.secondary)
                 }.padding(24)

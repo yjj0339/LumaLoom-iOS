@@ -97,6 +97,26 @@ final class PlannerTests: XCTestCase {
         try again.restore(data)
         XCTAssertEqual(again.shelf.agenda.active?.started,monday)
     }
+    func testTimeFitSkipsFutureAndCompleted() {
+        let a = Plan(title:"甲",date:monday,minutes:21)
+        let b = Plan(title:"乙",date:monday,minutes:15)
+        let c = Plan(title:"丙",date:monday,minutes:14)
+        let d = Plan(title:"丁",date:Day.add(1,monday),minutes:30,priority:true)
+        var e = Plan(title:"戊",date:monday,minutes:30,priority:true)
+        e.toggle(monday)
+        let result = TimeFit.best([a,b,c,d,e],on:monday,limit:30)
+        XCTAssertEqual(result.items,[b,c])
+        XCTAssertEqual(result.minutes,29)
+        XCTAssertTrue(TimeFit.best([a],on:monday,limit:10).items.isEmpty)
+        XCTAssertEqual(TimeFit.best([b],on:monday,limit:45).items,[b])
+    }
+    func testTimeFitFavorsImportantAndOverdue() {
+        let a = Plan(title:"完整时段",date:monday,minutes:30)
+        let b = Plan(title:"已顺延",date:Day.add(-1,monday),minutes:20)
+        let c = Plan(title:"优先",date:monday,minutes:15,priority:true)
+        XCTAssertEqual(TimeFit.best([a,b,c],on:monday,limit:30).items,[c])
+        XCTAssertEqual(TimeFit.best([a,b],on:monday,limit:30).items,[b])
+    }
     func testInvalidPlanRejected() throws {
         let p = Planner(plans:[Plan(title:"超出时长",minutes:800)])
         let bytes = try Archive.encode(Shelf(planner:p))

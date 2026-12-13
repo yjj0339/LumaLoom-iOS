@@ -168,7 +168,7 @@ struct Review: View {
                             Spacer()
                             Image(systemName:"chevron.right").foregroundStyle(.secondary).font(.caption)
                         }.contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).accessibilityIdentifier("historyRow")
                 }
             }
         }.paper()

@@ -38,16 +38,30 @@ app=Build/Build/Products/Debug-iphonesimulator/Loom.app
 xcrun simctl install "$device" "$app"
 xcrun simctl ui "$device" appearance light
 xcrun simctl status_bar "$device" override --time "9:41" --batteryState charged --batteryLevel 100 || true
-for screen in first today plans timer review edit settings log studio palette motion immersive library export backup magic save help; do
-  xcrun simctl launch --terminate-running-process "$device" art.lumaloom.studio -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -preview "$screen"
-  if [[ "$screen" == first ]]; then sleep 10; else sleep 5; fi
-  for attempt in 1 2 3 4; do
-    xcrun simctl io "$device" screenshot "Screens/$screen.png"
-    if [[ $(stat -f%z "Screens/$screen.png") -gt 90000 ]]; then break; fi
-    sleep 4
+mkdir -p Review
+failed=0
+for screen in first today plans timer fit review edit settings log studio palette motion immersive library export backup magic save help; do
+  ready=0
+  for launch in 1 2; do
+    run=$(xcrun simctl launch --terminate-running-process "$device" art.lumaloom.studio -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -preview "$screen")
+    echo "$screen $run"
+    pid=${run##* }
+    if [[ "$screen" == first ]]; then sleep 12; else sleep 6; fi
+    for attempt in 1 2 3 4 5 6 7 8; do
+      xcrun simctl io "$device" screenshot "Screens/$screen.png"
+      if ! ps -p "$pid" >/dev/null 2>&1; then echo "$screen exited"; break; fi
+      if [[ $(stat -f%z "Screens/$screen.png") -gt 110000 ]]; then ready=1; break; fi
+      sleep 4
+    done
+    if [[ "$ready" == 1 ]]; then break; fi
   done
-  test "$(stat -f%z "Screens/$screen.png")" -gt 90000
+  if [[ "$ready" == 0 ]]; then
+    echo "::error::页面未能显示 $screen"
+    failed=1
+  fi
+  sips --resampleWidth 720 -s format jpeg -s formatOptions 92 "Screens/$screen.png" --out "Review/$screen.jpg" >/dev/null
 done
+exit "$failed"
 ;;
 package)
 xcodebuild "${base[@]}" -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet build
